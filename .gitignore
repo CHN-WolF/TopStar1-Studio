@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+cover_hd_cache/
+topstar1_extracted/
+topstar1_songs/
+TopStar2_Music/
+config.pak
+
+脚本/ui_config.json
+脚本/tool_config.json
+脚本/last_error.log
+脚本/_reverse/Client.exe
+脚本/_*.py
+脚本/_*.txt
