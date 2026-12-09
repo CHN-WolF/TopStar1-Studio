@@ -2006,10 +2006,10 @@ class TopStarStudioApi:
                 enabled_platforms=active,
             )
 
-            # Build compact gallery thumbnails in parallel for instant 0ms gallery opening
+            # Build crisp HiDPI gallery thumbnails in parallel for instant 0ms gallery opening
             def _thumb(it):
                 try:
-                    return _make_thumb_b64(it["_path"], (210, 156))
+                    return _make_thumb_b64(it["_path"], (340, 255))
                 except Exception:
                     return ""
 

@@ -109,6 +109,7 @@
       plat_saved: (a, t) => `已保存搜索平台设置（${a}/${t}）`,
       gal_title: (sid, n) => `全部候选高清封面 — ${sid}（共 ${n} 张，点击任意图立即应用）`,
       gal_all: (n) => `全部 (${n})`,
+      gal_current: "当前",
       cancel: "取消",
       confirm: "确认",
       save_apply: "确定保存",
@@ -282,6 +283,7 @@
       plat_saved: (a, t) => `Saved search platforms (${a}/${t})`,
       gal_title: (sid, n) => `All HD Cover Candidates — ${sid} (${n} unique, click to apply)`,
       gal_all: (n) => `All (${n})`,
+      gal_current: "Active",
       cancel: "Cancel",
       confirm: "Confirm",
       save_apply: "Save",
@@ -1229,7 +1231,13 @@
     renderGalleryTabs();
     renderGalleryGrid();
     $("modal-gallery").classList.add("open");
-    requestAnimationFrame(() => $("gal-close").focus());
+    requestAnimationFrame(() => {
+      const scrollEl = $("gal-scroll");
+      if (scrollEl) scrollEl.scrollTop = 0;
+      const curCard = $("gal-grid").querySelector(".gal-card.current");
+      if (curCard) curCard.scrollIntoView({ block: "nearest" });
+      $("gal-close").focus();
+    });
   }
   function closeGalleryModal() {
     $("modal-gallery").classList.remove("open");
@@ -1252,6 +1260,8 @@
         galleryFilterPid = pid;
         renderGalleryTabs();
         renderGalleryGrid();
+        const scrollEl = $("gal-scroll");
+        if (scrollEl) scrollEl.scrollTop = 0;
       });
       tabs.appendChild(b);
     };
@@ -1272,17 +1282,26 @@
     );
     const frag = document.createDocumentFragment();
     for (const c of filtered) {
+      const isCur = c.index === state.studioCandIdx;
       const card = document.createElement("div");
-      card.className = `gal-card ${c.index === state.studioCandIdx ? "current" : ""}`;
+      card.className = `gal-card ${isCur ? "current" : ""}`;
       card.tabIndex = 0;
       card.setAttribute("role", "button");
       const tier = state.lang === "en" ? (c.tier_label_en || c.tier_label) : c.tier_label;
       const src = state.lang === "en" ? (c.source_en || c.source) : c.source;
       const tag = tier ? `[${tier}] ` : "";
+      const idxLabel = isCur ? `#${c.index + 1} · ${tr("gal_current")}` : `#${c.index + 1}`;
+      const subText = c.album || c.track || "";
       card.innerHTML = `
-        <div class="gal-thumb-box">${c.thumb ? `<img src="${c.thumb}" loading="lazy" />` : ""}</div>
-        <div class="gal-meta" title="${escHtml(tag + src)}">#${c.index + 1} ${escHtml(tag + src)}</div>
-        <div class="gal-sub tabular" title="${escHtml(c.album)}">${escHtml(c.size)} · ${escHtml(c.album)}</div>
+        <div class="gal-thumb-box">
+          ${c.thumb ? `<img src="${c.thumb}" loading="lazy" decoding="async" />` : ""}
+          <span class="gal-badge gal-badge-idx tabular">${escHtml(idxLabel)}</span>
+          ${c.size ? `<span class="gal-badge gal-badge-res tabular">${escHtml(c.size)}</span>` : ""}
+        </div>
+        <div class="gal-info">
+          <div class="gal-meta" title="${escHtml(tag + src)}">${escHtml(tag + src)}</div>
+          <div class="gal-sub" title="${escHtml(subText)}">${escHtml(subText || src)}</div>
+        </div>
       `;
       const pickCard = async () => {
         closeGalleryModal();
