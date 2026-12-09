@@ -99,11 +99,10 @@ def _find_song_source(
     singer = ""
     eye: Path | None = None
 
-    search_roots = list(extra_roots) + [
-        TOOL_ROOT,
-        song_info["dir"].parent.parent,
-        song_info["dir"].parent,
-    ]
+    search_roots = list(extra_roots) + [TOOL_ROOT]
+    song_dir_hint = song_info.get("dir")
+    if song_dir_hint is not None:
+        search_roots.extend([song_dir_hint.parent.parent, song_dir_hint.parent])
     for root in search_roots:
         if not root or not root.is_dir():
             continue

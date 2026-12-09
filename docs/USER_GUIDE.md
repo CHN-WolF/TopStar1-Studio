@@ -1,4 +1,4 @@
-[中文](使用说明.md) | **English**
+[中文](使用说明.md) | **English** · [← Back to README](README_EN.md)
 
 # TopStar1 Studio
 
@@ -17,11 +17,12 @@
 - Powered by Windows **Edge WebView2**; use the top-right titlebar pills to hot-switch **`中文 / EN`** and **Light / Dark** themes anytime. Preferences and paths are saved in `脚本/ui_config.json`.
 
 ### Three Steps in the Main Window
-1. **Select Directories**: Click **Browse...** to choose your **TopStar 1 Dir** (auto-detects `Pack` and `Addsong`) and **TopStar 2 Dir** (auto-detects `Music`). Paths are remembered automatically.
-2. **Filter & Select Songs**:
+1. **Select Directories**: Click **Browse...** to open the built-in zero-lag directory picker modal (with Quick Access, drives, editable path bar, clickable breadcrumbs, auto-detection badges for TopStar 1 / TopStar 2, and a **System Dialog...** fallback button) and choose your **TopStar 1 Dir** (`Pack` and `Addsong`) and **TopStar 2 Dir** (`Music`). Paths are remembered automatically.
+2. **Sort, Filter & Select Songs**:
+   - The list defaults to **Song ID ascending**; click any column header (`Song ID`, `Title`, `Artist`, `Source`, `Status`) to toggle ascending or descending order (persisted automatically).
    - All scanned songs start **unchecked** to avoid accidental overwrites.
    - Use the search box or quick-select pills (**Select Missing**, **Select Existing**, **Select All**, **Clear All**).
-   - Double-click any song already in TopStar 2 to open it directly in Cover Studio.
+   - Double-click any song (including **unconverted** and existing TopStar 2 tracks) to open it directly in Cover Studio.
 3. **Run Batch Actions**:
    - **`Convert to TopStar 2 Music`**: Converts checked songs straight into TopStar 2's `Music` folder (prompts before overwriting existing songs).
    - **`Rebuild Selected Covers`**: Re-renders and writes `preview_*.pak` covers for existing TopStar 2 songs without repacking charts or videos.
@@ -38,7 +39,7 @@
 
 Click **`Cover Preview...`** in the main window (or drag a TopStar 2 `Music` / single song folder onto `TopStar1 Studio.bat`) to launch Cover Studio:
 
-- **Navigation**: Use **Prev / Next**, the song dropdown, or **`PageUp / PageDown`** keys. Press **`Esc`** or click **Back to Library** to return.
+- **Navigation**: Cover Studio follows the exact active sort order from the main song list (unconverted tracks are tagged `(Unconverted)`). Use **Prev / Next**, the song dropdown, or **`PageUp / PageDown`** keys. Press **`Esc`** or click **Back to Library** to return.
 - **WYSIWYG Adjustments**:
   - **Drag** directly on the darkroom stage to pan the image and **scroll** to zoom, or fine-tune with the three sliders (**double-click** any slider or readout pill to reset).
   - **Edge Blur Fill**: Softly fills exposed hexagon borders with a blurred ambient backdrop when zooming out to show all group members.
@@ -48,7 +49,9 @@ Click **`Cover Preview...`** in the main window (or drag a TopStar 2 `Music` / s
   - **Next Art / All Results**: Cycle through unique covers or open the 4-column candidate gallery with instant per-platform filter tabs.
   - **Google / Baidu Images + Clipboard Paste**: Open a pre-filled browser search, right-click **Copy Image**, and press **`Ctrl+V`** (or click **Paste Image**) in Cover Studio.
   - **4x AI Upscale / Original Art / Local Image...**: Upscale the active artwork 4x, restore the original TopStar 1 eyecatch, or pick any local image via the native Windows file dialog.
-- **Save**: Click **`Save & Write to PAK`** to render a 4x supersampled (`2160×464 -> 540×116`) cover with TopStar 2's translucent glass panel and crisp neon typography, updating `preview_<song_id>.pak` and `<song_id>_cover.png`.
+- **Save to PAK / Save Cover Preset**:
+  - For **existing TopStar 2** tracks: Click **`Save & Write to PAK`** to render a 4× supersampled (`2160×464 -> 540×116`) cover with TopStar 2's translucent glass panel and crisp neon typography, updating `preview_<song_id>.pak` and `<song_id>_cover.png`.
+  - For **unconverted** tracks: The button switches to **`Save Cover Preset`**, persisting the rendered HD cover and framing parameters so they are automatically applied when you convert the song to TopStar 2.
 
 ---
 

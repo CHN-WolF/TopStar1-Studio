@@ -51,7 +51,9 @@ UI_CONFIG_PATH = SCRIPT_DIR / "ui_config.json"
 CONFIG_PATH = SCRIPT_DIR / "tool_config.json"
 HD_CACHE_DIR = TOOL_ROOT / "cover_hd_cache"
 UPSCALE_CACHE_DIR = HD_CACHE_DIR / "upscaled_4x"
+PRESET_CACHE_DIR = HD_CACHE_DIR / "studio_presets"
 CACHE_VERSION = 5  # Auto-invalidate older cache entries after YouTube Music integration
+PRESET_VERSION = 1
 
 # Registry of all supported search platforms: (id, display_label, category)
 PLATFORMS: list[tuple[str, str, str]] = [
@@ -2389,6 +2391,85 @@ def save_online_cover_choice(sid: str, img_path: Path, meta: dict) -> None:
     payload["v"] = CACHE_VERSION
     payload["path"] = str(img_path.resolve())
     meta_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def save_cover_preset(
+    sid: str,
+    *,
+    title: str,
+    singer: str,
+    offset_x: float,
+    offset_y: float,
+    zoom: float,
+    ambient_fill: bool,
+    eyecatch_path: Path | None,
+    png_bytes: bytes | None = None,
+) -> Path | None:
+    """Persist user's Cover Studio tweaks & rendered cover PNG for reuse/conversion."""
+    PRESET_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    stem = _safe_cache_stem(sid.lower())
+    png_path: Path | None = None
+    if png_bytes:
+        png_path = PRESET_CACHE_DIR / f"{stem}_cover.png"
+        png_path.write_bytes(png_bytes)
+
+    eye_str = ""
+    if eyecatch_path is not None:
+        eye_p = Path(eyecatch_path)
+        if eye_p.is_file():
+            eye_str = str(eye_p.resolve())
+
+    payload = {
+        "v": PRESET_VERSION,
+        "sid": sid,
+        "title": str(title or ""),
+        "singer": str(singer or ""),
+        "offset_x": float(offset_x),
+        "offset_y": float(offset_y),
+        "zoom": float(zoom),
+        "ambient_fill": bool(ambient_fill),
+        "eyecatch_path": eye_str,
+        "cover_png": str(png_path.resolve()) if png_path is not None else "",
+    }
+    meta_path = PRESET_CACHE_DIR / f"{stem}.json"
+    meta_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return png_path
+
+
+def load_cover_preset(sid: str) -> dict | None:
+    """Load saved Cover Studio preset for song ID if present."""
+    meta_path = PRESET_CACHE_DIR / f"{_safe_cache_stem(sid.lower())}.json"
+    if not meta_path.is_file():
+        return None
+    try:
+        raw = json.loads(meta_path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or int(raw.get("v", 0)) < PRESET_VERSION:
+            return None
+        eye_raw = str(raw.get("eyecatch_path") or "").strip()
+        eye_p = Path(eye_raw) if eye_raw else None
+        if eye_p is not None and not eye_p.is_file():
+            eye_p = None
+
+        png_raw = str(raw.get("cover_png") or "").strip()
+        png_p = Path(png_raw) if png_raw else None
+        if png_p is not None and not png_p.is_file():
+            png_p = None
+
+        if eye_p is None and png_p is None:
+            return None
+        return {
+            "sid": str(raw.get("sid") or sid),
+            "title": str(raw.get("title") or ""),
+            "singer": str(raw.get("singer") or ""),
+            "offset_x": float(raw.get("offset_x", 0.0)),
+            "offset_y": float(raw.get("offset_y", 0.0)),
+            "zoom": float(raw.get("zoom", 1.0)),
+            "ambient_fill": bool(raw.get("ambient_fill", True)),
+            "eyecatch_path": eye_p,
+            "cover_png_path": png_p,
+        }
+    except Exception:
+        return None
 
 
 # ---- 4x Upscaling ----------------------------------------------------------

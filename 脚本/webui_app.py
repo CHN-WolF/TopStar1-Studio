@@ -6,6 +6,8 @@ import base64
 import ctypes
 from io import BytesIO
 import json
+import os
+import subprocess
 import sys
 import threading
 import time
@@ -95,6 +97,8 @@ def load_ui_config() -> dict:
         "use_online_hd": True,
         "use_upscale_4x": True,
         "enabled_platforms": list(cover_hd.ALL_PLATFORM_IDS),
+        "sort_key": "sid",
+        "sort_dir": "asc",
     }
     merged = dict(defaults)
     for path in (LEGACY_CONFIG_PATH, UI_CONFIG_PATH):
@@ -116,6 +120,10 @@ def load_ui_config() -> dict:
         merged["theme"] = "light"
     if merged.get("lang") not in ("zh", "en"):
         merged["lang"] = "zh"
+    if merged.get("sort_key") not in ("sid", "title", "singer", "source", "status"):
+        merged["sort_key"] = "sid"
+    if merged.get("sort_dir") not in ("asc", "desc"):
+        merged["sort_dir"] = "asc"
     return merged
 
 
@@ -353,6 +361,7 @@ def scan_songs(t1_root: Path | None, t2_music: Path | None) -> list[dict]:
         rows.extend(addsong_rows)
         if cache_dirty:
             _save_addsong_meta_cache(meta_cache)
+    rows.sort(key=lambda r: r["sid"].lower())
     return rows
 
 
@@ -454,6 +463,8 @@ class TopStarStudioApi:
         self._cfg = load_ui_config()
         self._songs_by_key: dict[str, dict] = {}
         self._worker_lock = threading.Lock()
+        self._dialog_lock = threading.Lock()
+        self._dialog_proc: subprocess.Popen | None = None
         self._worker_busy = False
         self._cancel_event = threading.Event()
         self._initial_studio_target = initial_studio_target
@@ -531,6 +542,12 @@ class TopStarStudioApi:
 
     def win_close(self) -> dict:
         self._cancel_event.set()
+        proc = self._dialog_proc
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
         if self._window is not None:
             self._window.destroy()
         return {"ok": True}
@@ -607,7 +624,7 @@ class TopStarStudioApi:
         }
 
     def save_prefs(self, patch: dict) -> dict:
-        allowed = {"theme", "lang", "use_online_hd", "use_upscale_4x", "enabled_platforms"}
+        allowed = {"theme", "lang", "use_online_hd", "use_upscale_4x", "enabled_platforms", "sort_key", "sort_dir"}
         clean = {k: v for k, v in (patch or {}).items() if k in allowed}
         self._cfg = save_ui_config(clean)
         if "theme" in clean:
@@ -653,6 +670,172 @@ class TopStarStudioApi:
     def refresh_songs(self) -> dict:
         return self._build_scan_payload()
 
+    def _create_file_dialog_on_ui(self, *args, **kwargs):
+        """Invoke pywebview's native file/folder dialog on the WinForms STA UI thread.
+
+        pywebview runs js_api calls on Python MTA worker threads and its Windows
+        create_file_dialog() omits marshaling onto the BrowserForm STA thread.
+        Running IFileDialog::Show(parent.Handle) from an MTA thread with a
+        cross-thread owner HWND forces COM apartment proxying and cross-thread
+        window-message synchronization, making the dialog lag when dragged.
+        """
+        win = self._window
+        if win is None:
+            return None
+        if not self._dialog_lock.acquire(blocking=False):
+            return None
+        try:
+            if sys.platform != "win32":
+                return win.create_file_dialog(*args, **kwargs)
+
+            if not win.events.shown.wait(20):
+                return None
+
+            native = getattr(win, "native", None)
+            if (
+                native is None
+                or getattr(native, "IsDisposed", False)
+                or not getattr(native, "InvokeRequired", False)
+            ):
+                return win.create_file_dialog(*args, **kwargs)
+
+            from System import Action
+
+            done = threading.Event()
+            box: dict[str, object] = {"result": None, "error": None}
+
+            def _run():
+                try:
+                    if not getattr(native, "IsDisposed", False):
+                        box["result"] = win.create_file_dialog(*args, **kwargs)
+                except BaseException as exc:
+                    box["error"] = exc
+                finally:
+                    done.set()
+
+            try:
+                native.BeginInvoke(Action(_run))
+            except Exception:
+                return win.create_file_dialog(*args, **kwargs)
+
+            done.wait()
+            if box["error"] is not None:
+                raise box["error"]  # type: ignore[misc]
+            return box["result"]
+        finally:
+            self._dialog_lock.release()
+
+    def focus_active_dialog(self) -> dict:
+        """Bring the active isolated native folder/file dialog back to the foreground."""
+        proc = self._dialog_proc
+        if sys.platform != "win32" or proc is None or proc.poll() is not None:
+            return {"ok": False}
+        try:
+            from ctypes import wintypes
+
+            u32 = ctypes.windll.user32
+            target_pid = int(proc.pid)
+            found_hwnds: list[int] = []
+
+            enum_cb_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+            def _enum_cb(hwnd, _lparam):
+                if u32.IsWindowVisible(hwnd):
+                    pid = wintypes.DWORD(0)
+                    u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                    if int(pid.value) == target_pid:
+                        found_hwnds.append(int(hwnd))
+                return True
+
+            u32.EnumWindows(enum_cb_type(_enum_cb), 0)
+            if not found_hwnds:
+                return {"ok": False}
+            dlg_hwnd = found_hwnds[0]
+            try:
+                u32.AllowSetForegroundWindow(target_pid)
+            except Exception:
+                pass
+            if u32.IsIconic(dlg_hwnd):
+                u32.ShowWindow(dlg_hwnd, 9)  # SW_RESTORE
+            u32.BringWindowToTop(dlg_hwnd)
+            u32.SetForegroundWindow(dlg_hwnd)
+            return {"ok": True}
+        except Exception:
+            return {"ok": False}
+
+    def _pick_native_path(
+        self,
+        mode: str,
+        *,
+        title: str = "",
+        initial_dir: str = "",
+        filters: list[tuple[str, str]] | None = None,
+        fallback_args: tuple = (),
+        fallback_kwargs: dict | None = None,
+    ) -> list[str] | None:
+        """Show native folder/file dialog in an isolated pure Win32 COM helper process.
+
+        Running IFileOpenDialog outside the PyWebView/WinForms/WebView2 process avoids
+        WebView2 child-HWND/DWM/WinForms.Timer interference that makes the dialog lag
+        when dragged on Windows.
+        """
+        win = self._window
+        if win is None:
+            return None
+
+        helper_script = SCRIPT_DIR / "win_dialog.py"
+        if sys.platform == "win32" and helper_script.is_file():
+            if not self._dialog_lock.acquire(blocking=False):
+                return None
+            proc: subprocess.Popen | None = None
+            try:
+                py_exe = Path(sys.executable)
+                pyw_exe = py_exe.with_name("pythonw.exe")
+                exe_path = str(pyw_exe if pyw_exe.is_file() else py_exe)
+
+                payload = {
+                    "mode": mode,
+                    "title": title,
+                    "initial_dir": initial_dir,
+                    "filters": [[n, s] for n, s in (filters or [])],
+                }
+                proc = subprocess.Popen(
+                    [exe_path, "-S", str(helper_script)],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                self._dialog_proc = proc
+                try:
+                    ctypes.windll.user32.AllowSetForegroundWindow(int(proc.pid))
+                except Exception:
+                    pass
+
+                stdout_bytes, _ = proc.communicate(
+                    json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                )
+                if proc.returncode == 0 and stdout_bytes:
+                    data = json.loads(stdout_bytes.decode("utf-8", errors="replace"))
+                    if isinstance(data, dict) and data.get("ok"):
+                        paths = data.get("paths") or []
+                        return [str(p) for p in paths if p] if not data.get("cancelled") else None
+            except Exception:
+                pass
+            finally:
+                self._dialog_proc = None
+                self._dialog_lock.release()
+                native = getattr(win, "native", None)
+                if native is not None and not getattr(native, "IsDisposed", False):
+                    try:
+                        hwnd = int(native.Handle.ToInt64())
+                        ctypes.windll.user32.SetForegroundWindow(hwnd)
+                    except Exception:
+                        pass
+
+        chosen = self._create_file_dialog_on_ui(*fallback_args, **(fallback_kwargs or {}))
+        return list(chosen) if chosen else None
+
     def pick_directory(self, which: str) -> dict:
         import webview
 
@@ -661,13 +844,285 @@ class TopStarStudioApi:
         dlg_folder = getattr(getattr(webview, "FileDialog", None), "FOLDER", getattr(webview, "FOLDER_DIALOG", 20))
         cur = self._cfg.get("t1_root" if which == "t1" else "t2_root", "")
         init_dir = cur if (cur and Path(cur).is_dir()) else str(TOOL_ROOT.parent)
-        chosen = self._window.create_file_dialog(dlg_folder, directory=init_dir)
+        is_en = self._cfg.get("lang") == "en"
+        if which == "t1":
+            title = "Select TopStar 1 Game Directory" if is_en else "选择 1代游戏目录"
+        else:
+            title = "Select TopStar 2 Game Directory" if is_en else "选择 2代游戏目录"
+        chosen = self._pick_native_path(
+            "folder",
+            title=title,
+            initial_dir=init_dir,
+            fallback_args=(dlg_folder,),
+            fallback_kwargs={"directory": init_dir},
+        )
         if not chosen:
             return {"cancelled": True}
         path = str(Path(chosen[0]).resolve())
         key = "t1_root" if which == "t1" else "t2_root"
         self._cfg = save_ui_config({key: path})
         return {"cancelled": False, "path": path, "scan": self._build_scan_payload()}
+
+    @staticmethod
+    def _list_windows_drives() -> list[dict]:
+        drives: list[dict] = []
+        if sys.platform != "win32":
+            return [{"letter": "/", "path": "/", "label": "/"}]
+        try:
+            k32 = ctypes.windll.kernel32
+            mask = int(k32.GetLogicalDrives())
+            for i in range(26):
+                if not (mask & (1 << i)):
+                    continue
+                letter = chr(ord("A") + i)
+                root = f"{letter}:\\"
+                dtype = int(k32.GetDriveTypeW(root))
+                # 2=Removable, 3=Fixed, 4=Network, 6=RAMDisk (skip CD-ROM 5 & invalid)
+                if dtype not in (2, 3, 4, 6):
+                    continue
+                vol_name = ""
+                if dtype in (2, 3, 6):
+                    try:
+                        buf = ctypes.create_unicode_buffer(128)
+                        if k32.GetVolumeInformationW(root, buf, 128, None, None, None, None, 0):
+                            vol_name = buf.value.strip()
+                    except Exception:
+                        vol_name = ""
+                drives.append({
+                    "letter": f"{letter}:",
+                    "path": root,
+                    "label": vol_name,
+                    "drive_type": dtype,
+                })
+        except Exception:
+            pass
+        return drives
+
+    @staticmethod
+    def _quick_dir_match(folder: Path, which: str) -> str:
+        """O(1) non-recursive heuristic check whether a subfolder looks like a T1/T2 game folder."""
+        try:
+            if which == "t1":
+                if (folder / "Pattern.pak").is_file() and (folder / "Script.pak").is_file():
+                    return "t1"
+                for name in ("Pack", "pack"):
+                    p = folder / name
+                    if (p / "Pattern.pak").is_file() and (p / "Script.pak").is_file():
+                        return "t1"
+                for name in ("Addsong", "addsong"):
+                    a = folder / name
+                    if a.is_dir() and any(a.glob("*.pak")):
+                        return "t1"
+            else:
+                low = folder.name.lower()
+                if low == "music":
+                    return "t2"
+                if (folder / "Music").is_dir() or (folder / "music").is_dir():
+                    return "t2"
+        except OSError:
+            pass
+        return ""
+
+    @staticmethod
+    def _get_user_shell_folder(reg_name: str, fallback: Path) -> Path:
+        if sys.platform == "win32":
+            try:
+                import winreg
+
+                with winreg.OpenKey(
+                    winreg.HKEY_CURRENT_USER,
+                    r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders",
+                ) as key:
+                    raw, _ = winreg.QueryValueEx(key, reg_name)
+                    if raw:
+                        expanded = Path(os.path.expandvars(str(raw)))
+                        if expanded.is_dir():
+                            return expanded
+            except Exception:
+                pass
+        return fallback
+
+    def _describe_dir_status(self, target: Path, which: str) -> dict:
+        if which == "t1":
+            pack_dir, add_dir = resolve_t1_subdirs(target)
+            return {
+                "valid": bool(pack_dir or add_dir),
+                "has_pack": pack_dir is not None,
+                "has_addsong": add_dir is not None,
+            }
+        t2_music = resolve_t2_music_dir(target)
+        return {
+            "valid": t2_music is not None,
+            "t2_music": str(t2_music) if t2_music else "",
+        }
+
+    def browse_directory(self, path: str | None = None, which: str = "t1") -> dict:
+        """Browse local folders for the built-in WebUI directory picker (no OS Explorer drag lag)."""
+        which = "t2" if which == "t2" else "t1"
+        drives = self._list_windows_drives()
+
+        # Quick places sidebar
+        places: list[dict] = []
+        seen_places: set[str] = set()
+
+        def _add_place(kind: str, label_zh: str, label_en: str, p: Path | None) -> None:
+            if p is None:
+                return
+            try:
+                rp = p.resolve()
+                if not rp.is_dir():
+                    return
+                key = str(rp).lower()
+                if key in seen_places:
+                    return
+                seen_places.add(key)
+                places.append({
+                    "kind": kind,
+                    "label_zh": label_zh,
+                    "label_en": label_en,
+                    "path": str(rp),
+                })
+            except OSError:
+                pass
+
+        _add_place("game", "游戏所在目录", "Game Library", TOOL_ROOT.parent)
+        cur_cfg = self._cfg.get("t1_root" if which == "t1" else "t2_root", "")
+        if cur_cfg:
+            _add_place("current", "当前已选目录", "Current Folder", Path(cur_cfg))
+        home = Path.home()
+        _add_place("desktop", "桌面", "Desktop", self._get_user_shell_folder("Desktop", home / "Desktop"))
+        _add_place(
+            "downloads",
+            "下载",
+            "Downloads",
+            self._get_user_shell_folder("{374DE290-123F-4565-9164-39C4925E467B}", home / "Downloads"),
+        )
+        _add_place("documents", "文档", "Documents", self._get_user_shell_folder("Personal", home / "Documents"))
+
+        raw = (path or "").strip()
+        if raw == "__computer__":
+            return {
+                "ok": True,
+                "is_computer": True,
+                "path": "",
+                "parent": "",
+                "breadcrumbs": [],
+                "places": places,
+                "drives": drives,
+                "folders": [
+                    {
+                        "name": f"{d['label']} ({d['letter']})" if d["label"] else d["letter"],
+                        "path": d["path"],
+                        "is_drive": True,
+                        "match": "",
+                    }
+                    for d in drives
+                ],
+                "status": {"valid": False},
+            }
+
+        target: Path | None = None
+        if raw:
+            cand = Path(raw)
+            if cand.is_dir():
+                target = cand.resolve()
+            elif cand.is_file() and cand.parent.is_dir():
+                target = cand.parent.resolve()
+            else:
+                return {"ok": False, "code": "not_found", "path": raw}
+        else:
+            if cur_cfg and Path(cur_cfg).is_dir():
+                target = Path(cur_cfg).resolve()
+            elif TOOL_ROOT.parent.is_dir():
+                target = TOOL_ROOT.parent.resolve()
+            elif drives:
+                target = Path(drives[0]["path"])
+            else:
+                target = home
+
+        skip_names = {
+            "$recycle.bin",
+            "system volume information",
+            "config.msi",
+            "recovery",
+            "msocache",
+            "$windows.~bt",
+            "$windows.~ws",
+        }
+        folders: list[dict] = []
+        error_code = ""
+        try:
+            with os.scandir(target) as it:
+                for entry in it:
+                    name = entry.name
+                    if not name or name.lower() in skip_names:
+                        continue
+                    try:
+                        if not entry.is_dir(follow_symlinks=True):
+                            continue
+                    except OSError:
+                        continue
+                    # Skip hidden dot-dirs at drive/project roots unless explicitly browsed
+                    if name.startswith("."):
+                        continue
+                    child_path = Path(entry.path)
+                    folders.append({
+                        "name": name,
+                        "path": str(child_path),
+                        "is_drive": False,
+                        "match": self._quick_dir_match(child_path, which),
+                    })
+        except PermissionError:
+            error_code = "access_denied"
+        except OSError:
+            error_code = "read_error"
+
+        folders.sort(key=lambda f: f["name"].lower())
+
+        # Build clickable breadcrumb chain
+        breadcrumbs: list[dict] = []
+        parts = target.parts
+        if parts:
+            acc = Path(parts[0])
+            breadcrumbs.append({"label": parts[0].rstrip("\\") or parts[0], "path": str(acc)})
+            for part in parts[1:]:
+                acc = acc / part
+                breadcrumbs.append({"label": part, "path": str(acc)})
+
+        parent_str = str(target.parent) if target.parent != target else "__computer__"
+        return {
+            "ok": True,
+            "is_computer": False,
+            "path": str(target),
+            "parent": parent_str,
+            "breadcrumbs": breadcrumbs,
+            "places": places,
+            "drives": drives,
+            "folders": folders,
+            "status": self._describe_dir_status(target, which),
+            "error_code": error_code,
+        }
+
+    def inspect_directory(self, path: str, which: str = "t1") -> dict:
+        """Quickly check whether a highlighted folder is a valid TopStar1 or TopStar2 directory."""
+        which = "t2" if which == "t2" else "t1"
+        p = Path((path or "").strip())
+        if not p.is_dir():
+            return {"ok": False, "status": {"valid": False}}
+        return {"ok": True, "path": str(p.resolve()), "status": self._describe_dir_status(p.resolve(), which)}
+
+    def set_directory(self, which: str, path: str) -> dict:
+        """Validate & persist a directory selected in the built-in folder picker."""
+        raw = (path or "").strip()
+        if not raw or raw == "__computer__":
+            return {"ok": False, "code": "not_dir"}
+        p = Path(raw)
+        if not p.is_dir():
+            return {"ok": False, "code": "not_dir"}
+        resolved = str(p.resolve())
+        key = "t1_root" if which == "t1" else "t2_root"
+        self._cfg = save_ui_config({key: resolved})
+        return {"ok": True, "path": resolved, "scan": self._build_scan_payload()}
 
     def set_studio_active(self, active: bool) -> dict:
         self._studio_open = bool(active)
@@ -841,6 +1296,12 @@ class TopStarStudioApi:
                         "percent": round((idx - 1) * 100.0 / total, 1),
                     })
                     try:
+                        preset_cover_png: Path | None = None
+                        if not export_only:
+                            preset = cover_hd.load_cover_preset(sid)
+                            if preset and preset.get("cover_png_path") is not None:
+                                preset_cover_png = preset["cover_png_path"]
+
                         if item["kind"] == "pack":
                             meta = catalog_by_id[sid.lower()]
                             assets = ts2.assemble_official_song(Path(item["pack_dir"]), meta)
@@ -848,22 +1309,32 @@ class TopStarStudioApi:
                                 cancelled = True
                                 break
                             if not export_only:
-                                hd_eye, src_lbl = cover_hd.resolve_hd_cover(
-                                    sid,
-                                    meta["title"],
-                                    meta["singer"],
-                                    assets.get("eyecatch"),
-                                    use_online=use_online_hd,
-                                    upscale_fallback=use_upscale_4x,
-                                    enabled_platforms=enabled_plats,
-                                )
-                                if hd_eye is not None:
-                                    assets["eyecatch"] = hd_eye
-                                    self._emit("task_log", {"level": "info", "text": f"[底图] {sid} -> {src_lbl}"})
+                                if preset_cover_png is not None:
+                                    self._emit("task_log", {"level": "info", "text": f"[底图] {sid} -> 已应用封面微调预设"})
+                                else:
+                                    hd_eye, src_lbl = cover_hd.resolve_hd_cover(
+                                        sid,
+                                        meta["title"],
+                                        meta["singer"],
+                                        assets.get("eyecatch"),
+                                        use_online=use_online_hd,
+                                        upscale_fallback=use_upscale_4x,
+                                        enabled_platforms=enabled_plats,
+                                    )
+                                    if hd_eye is not None:
+                                        assets["eyecatch"] = hd_eye
+                                        self._emit("task_log", {"level": "info", "text": f"[底图] {sid} -> {src_lbl}"})
                             if self._cancel_event.is_set():
                                 cancelled = True
                                 break
-                            ts2._run_official_job(assets, out_root, donor, template, export_only=export_only)
+                            ts2._run_official_job(
+                                assets,
+                                out_root,
+                                donor,
+                                template,
+                                cover_png=preset_cover_png,
+                                export_only=export_only,
+                            )
                         else:
                             pak_path = Path(item["pak_path"])
                             self._emit("task_log", {"level": "info", "text": f"解包 {pak_path.name} -> {extracted_cache}"})
@@ -875,7 +1346,9 @@ class TopStarStudioApi:
                             if song_dir is None or not ts2._has_info_csv(song_dir):
                                 song_dir = extracted_cache / pak_path.stem
                             hd_eye = None
-                            if ts2._has_info_csv(song_dir):
+                            if preset_cover_png is not None:
+                                self._emit("task_log", {"level": "info", "text": f"[底图] {sid} -> 已应用封面微调预设"})
+                            elif ts2._has_info_csv(song_dir):
                                 info = ts2._read_info_csv(song_dir)
                                 local_eye = ts2.find_addsong_eyecatch(song_dir, info)
                                 hd_eye, src_lbl = cover_hd.resolve_hd_cover(
@@ -891,7 +1364,14 @@ class TopStarStudioApi:
                             if self._cancel_event.is_set():
                                 cancelled = True
                                 break
-                            ts2.convert_song(song_dir, out_root, donor, template, eyecatch_override=hd_eye)
+                            ts2.convert_song(
+                                song_dir,
+                                out_root,
+                                donor,
+                                template,
+                                cover_png=preset_cover_png,
+                                eyecatch_override=hd_eye,
+                            )
                         completed += 1
                         self._emit("task_log", {"level": "ok", "text": f"[完成] {sid}"})
                     except Exception as exc:
@@ -1109,33 +1589,147 @@ class TopStarStudioApi:
         custom_target: str | None = None,
         ambient_fill: bool = True,
         scale_factor: int = 2,
+        ordered_sids: list[str] | None = None,
     ) -> dict:
         import webview
 
         target: Path | None = None
+        has_custom_target = False
         if custom_target:
             cand = Path(custom_target)
             if cand.is_dir():
                 target = cand
+                has_custom_target = True
         if target is None:
             t2_str = self._cfg.get("t2_root", "")
             target = resolve_t2_music_dir(Path(t2_str) if t2_str else None)
-        if target is None or not target.is_dir():
-            if self._window is not None:
-                dlg_folder = getattr(getattr(webview, "FileDialog", None), "FOLDER", getattr(webview, "FOLDER_DIALOG", 20))
-                chosen = self._window.create_file_dialog(dlg_folder, directory=str(TOOL_ROOT.parent))
-                if chosen:
-                    target = Path(chosen[0]).resolve()
-            if target is None or not target.is_dir():
-                return {"ok": False, "code": "no_t2_dir"}
 
         t1_root = Path(self._cfg["t1_root"]) if self._cfg.get("t1_root") else None
         pack_dir, add_dir = resolve_t1_subdirs(t1_root)
-        pack_dir = pack_dir or ts2.resolve_pack_dir(target)
+        pack_dir = pack_dir or (ts2.resolve_pack_dir(target) if target is not None else None)
 
-        songs, start_idx = ce._collect_t2_songs(target, initial_sid=initial_sid)
+        songs: list[dict] = []
+        start_idx = 0
+        if target is not None and target.is_dir():
+            songs, start_idx = ce._collect_t2_songs(target, initial_sid=initial_sid)
+            for s in songs:
+                s["in_t2"] = True
+
+        # Preserve the exact outer Main Library order (including user's active column sort),
+        # then append any TopStar2-only native songs that are not in TopStar1.
+        if not has_custom_target:
+            if not self._songs_by_key and (pack_dir is not None or add_dir is not None):
+                self._build_scan_payload()
+            t2_by_sid = {s["sid"].lower(): s for s in songs}
+            t1_by_sid: dict[str, dict] = {}
+            for row in self._songs_by_key.values():
+                sid_low = row["sid"].lower()
+                if sid_low not in t1_by_sid:
+                    t1_by_sid[sid_low] = row
+
+            ordered: list[dict] = []
+            seen_sids: set[str] = set()
+
+            def _append_from_t1_row(row: dict) -> None:
+                sid_low = row["sid"].lower()
+                if sid_low in seen_sids:
+                    return
+                seen_sids.add(sid_low)
+                if sid_low in t2_by_sid:
+                    entry = dict(t2_by_sid[sid_low])
+                    entry["in_t1"] = True
+                    entry["display_sid"] = row["sid"]
+                    entry.setdefault("t1_title", row.get("title") or "")
+                    entry.setdefault("t1_singer", row.get("singer") or "")
+                    entry.setdefault("t1_kind", row.get("kind") or "")
+                    entry.setdefault("t1_pack_dir", row.get("pack_dir") or "")
+                    entry.setdefault("t1_pak_path", row.get("pak_path") or "")
+                    ordered.append(entry)
+                else:
+                    ordered.append({
+                        "sid": row["sid"],
+                        "display_sid": row["sid"],
+                        "dir": None,
+                        "main_pak": None,
+                        "preview_pak": None,
+                        "in_t2": False,
+                        "in_t1": True,
+                        "t1_title": row.get("title") or "",
+                        "t1_singer": row.get("singer") or "",
+                        "t1_kind": row.get("kind") or "",
+                        "t1_pack_dir": row.get("pack_dir") or "",
+                        "t1_pak_path": row.get("pak_path") or "",
+                    })
+
+            if isinstance(ordered_sids, list):
+                for raw_sid in ordered_sids:
+                    sid_low = str(raw_sid or "").strip().lower()
+                    if not sid_low:
+                        continue
+                    if sid_low in t1_by_sid:
+                        _append_from_t1_row(t1_by_sid[sid_low])
+                    elif sid_low in t2_by_sid and sid_low not in seen_sids:
+                        seen_sids.add(sid_low)
+                        extra = dict(t2_by_sid[sid_low])
+                        extra["in_t1"] = False
+                        extra["display_sid"] = extra["sid"]
+                        ordered.append(extra)
+
+            for row in self._songs_by_key.values():
+                _append_from_t1_row(row)
+
+            for s in songs:
+                sid_low = s["sid"].lower()
+                if sid_low not in seen_sids:
+                    seen_sids.add(sid_low)
+                    extra = dict(s)
+                    extra["in_t1"] = False
+                    extra["display_sid"] = s["sid"]
+                    ordered.append(extra)
+
+            songs = ordered
+        else:
+            for s in songs:
+                s.setdefault("in_t1", False)
+                s.setdefault("display_sid", s["sid"])
+
         if not songs:
-            return {"ok": False, "code": "no_t2_songs", "path": str(target)}
+            if target is None or not target.is_dir():
+                if self._window is not None:
+                    dlg_folder = getattr(getattr(webview, "FileDialog", None), "FOLDER", getattr(webview, "FOLDER_DIALOG", 20))
+                    is_en = self._cfg.get("lang") == "en"
+                    chosen = self._pick_native_path(
+                        "folder",
+                        title="Select TopStar 2 Music Directory" if is_en else "选择 2代 Music 目录",
+                        initial_dir=str(TOOL_ROOT.parent),
+                        fallback_args=(dlg_folder,),
+                        fallback_kwargs={"directory": str(TOOL_ROOT.parent)},
+                    )
+                    if chosen:
+                        target = Path(chosen[0]).resolve()
+                if target is None or not target.is_dir():
+                    return {"ok": False, "code": "no_t2_dir"}
+                pack_dir = pack_dir or ts2.resolve_pack_dir(target)
+                songs, start_idx = ce._collect_t2_songs(target, initial_sid=initial_sid)
+                for s in songs:
+                    s["in_t2"] = True
+                    s["in_t1"] = False
+                    s["display_sid"] = s["sid"]
+            if not songs:
+                return {"ok": False, "code": "no_t2_songs", "path": str(target or "")}
+
+        if initial_sid:
+            want_low = initial_sid.strip().lower()
+            start_idx = 0
+            for idx, s in enumerate(songs):
+                d = s.get("dir")
+                if (
+                    s["sid"].lower() == want_low
+                    or (s.get("display_sid") or "").lower() == want_low
+                    or (d is not None and d.name.lower() == want_low)
+                ):
+                    start_idx = idx
+                    break
 
         discstock: dict[str, dict] = {}
         if pack_dir and ts2.is_official_pack_dir(pack_dir):
@@ -1157,7 +1751,14 @@ class TopStarStudioApi:
         )
         return {
             "ok": True,
-            "songs": [{"sid": s["sid"]} for s in songs],
+            "songs": [
+                {
+                    "sid": s.get("display_sid") or s["sid"],
+                    "in_t2": bool(s.get("in_t2", True)),
+                    "in_t1": bool(s.get("in_t1", False)),
+                }
+                for s in songs
+            ],
             "state": song_state,
         }
 
@@ -1174,21 +1775,76 @@ class TopStarStudioApi:
             self._studio_cand_idx = -1
             info = self._studio_songs[idx]
 
-            title, singer, local_eye = ce._find_song_source(
-                info, [], self._studio_pack_dir, self._studio_discstock, addsong_dir=self._studio_add_dir
+            in_t2 = bool(
+                info.get("in_t2", True)
+                and info.get("main_pak") is not None
+                and Path(info["main_pak"]).is_file()
             )
+            pack_dir = self._studio_pack_dir
+            if pack_dir is None and info.get("t1_pack_dir"):
+                cand_pack = Path(info["t1_pack_dir"])
+                if cand_pack.is_dir():
+                    pack_dir = cand_pack
+            add_dir = self._studio_add_dir
+            if add_dir is None and info.get("t1_pak_path"):
+                cand_add = Path(info["t1_pak_path"]).parent
+                if cand_add.is_dir():
+                    add_dir = cand_add
+            extra_roots = [pack_dir] if pack_dir is not None else []
+
+            title, singer, local_eye = ce._find_song_source(
+                info, extra_roots, pack_dir, self._studio_discstock, addsong_dir=add_dir
+            )
+            if title == info["sid"] and info.get("t1_title"):
+                title = info["t1_title"]
+            if not singer and info.get("t1_singer"):
+                singer = info["t1_singer"]
+
             self._studio_local_eye = local_eye
             self._studio_fallback_img = None
 
             composer = self._ensure_composer()
-            composer.set_text(title, singer)
+            init_ox = 0.0
+            init_oy = 0.0
+            use_ambient = bool(ambient_fill)
 
+            sid_lbl_zh = info["sid"] if in_t2 else f"{info['sid']} (未转换)"
+            sid_lbl_en = info["sid"] if in_t2 else f"{info['sid']} (Unconverted)"
+
+            preset = cover_hd.load_cover_preset(info["sid"])
             cached_hd = cover_hd.cached_online_cover_path(info["sid"])
-            if cached_hd is not None:
+
+            if preset is not None and preset.get("eyecatch_path") is not None:
+                preset_eye = preset["eyecatch_path"]
+                if preset.get("title"):
+                    title = preset["title"]
+                singer = preset.get("singer", singer)
+                composer.set_text(title, singer)
+                self._studio_eyecatch = preset_eye
+                composer.set_eyecatch(preset_eye)
+                rec_zoom = round(composer.recommended_zoom, 2)
+                init_ox = round(float(preset.get("offset_x", 0.0)), 1)
+                init_oy = round(float(preset.get("offset_y", 0.0)), 1)
+                init_zoom = round(float(preset.get("zoom", rec_zoom)), 2)
+                use_ambient = bool(preset.get("ambient_fill", use_ambient))
+                status_zh = (
+                    f"{sid_lbl_zh}: 已加载已保存的封面微调参数"
+                    if in_t2
+                    else f"{sid_lbl_zh}: 已加载封面预设（转换时自动应用）"
+                )
+                status_en = (
+                    f"{sid_lbl_en}: Loaded saved cover adjustments"
+                    if in_t2
+                    else f"{sid_lbl_en}: Loaded cover preset (auto-applied on conversion)"
+                )
+                src_kind = "preset"
+            elif cached_hd is not None:
                 hd_path, meta = cached_hd
+                composer.set_text(title, singer)
                 self._studio_eyecatch = hd_path
                 composer.set_eyecatch(hd_path)
                 rec_zoom = round(composer.recommended_zoom, 2)
+                init_zoom = rec_zoom
                 src = meta.get("source", "在线高清")
                 src_en = "Online HD" if src == "在线高清" else cover_hd.localize_platform_source(meta.get("platform", ""), src, "en")
                 sz = meta.get("size", "")
@@ -1196,38 +1852,53 @@ class TopStarStudioApi:
                 t_lbl_en = cover_hd.localize_tier_label(t_lbl, "en")
                 tag = f"[{t_lbl}] " if t_lbl else ""
                 tag_en = f"[{t_lbl_en}] " if t_lbl_en else ""
-                status_zh = f"{info['sid']}: 已加载高清封面 ({tag}{src} {sz})".strip()
-                status_en = f"{info['sid']}: Loaded HD cover ({tag_en}{src_en} {sz})".strip()
+                status_zh = f"{sid_lbl_zh}: 已加载高清封面 ({tag}{src} {sz})".strip()
+                status_en = f"{sid_lbl_en}: Loaded HD cover ({tag_en}{src_en} {sz})".strip()
                 src_kind = "hd"
             elif local_eye is not None and local_eye.is_file():
+                composer.set_text(title, singer)
                 self._studio_eyecatch = local_eye
                 composer.set_eyecatch(local_eye)
                 rec_zoom = round(composer.recommended_zoom, 2)
-                status_zh = f"{info['sid']}: 已加载 1代原底图 ({local_eye.name})"
-                status_en = f"{info['sid']}: Loaded original eyecatch ({local_eye.name})"
+                init_zoom = rec_zoom
+                status_zh = f"{sid_lbl_zh}: 已加载 1代原底图 ({local_eye.name})"
+                status_en = f"{sid_lbl_en}: Loaded original eyecatch ({local_eye.name})"
                 src_kind = "local"
-            else:
+            elif in_t2:
+                composer.set_text(title, singer)
                 self._studio_eyecatch = None
                 composer.set_eyecatch(None)
                 rec_zoom = 1.0
+                init_zoom = 1.0
                 song = ct.Song(info["main_pak"])
                 self._studio_fallback_img = Image.open(BytesIO(song.export_cover_png())).convert("RGBA")
-                status_zh = f"{info['sid']}: 未找到原底图，当前显示 pak 封面"
-                status_en = f"{info['sid']}: Original eyecatch missing; showing current PAK cover"
+                status_zh = f"{sid_lbl_zh}: 未找到原底图，当前显示 pak 封面"
+                status_en = f"{sid_lbl_en}: Original eyecatch missing; showing current PAK cover"
+                src_kind = "fallback"
+            else:
+                composer.set_text(title, singer)
+                self._studio_eyecatch = None
+                composer.set_eyecatch(None)
+                rec_zoom = 1.0
+                init_zoom = 1.0
+                status_zh = f"{sid_lbl_zh}: 未找到原底图，可点击“搜高清封面”或“本地选图”"
+                status_en = f"{sid_lbl_en}: Original eyecatch missing; fetch HD art or pick a local image"
                 src_kind = "fallback"
 
-            preview_b64 = self._render_current_b64(0.0, 0.0, rec_zoom, bool(ambient_fill), int(scale_factor), fast=False)
+            preview_b64 = self._render_current_b64(init_ox, init_oy, init_zoom, use_ambient, int(scale_factor), fast=False)
             return {
                 "ok": True,
                 "index": idx,
                 "total": len(self._studio_songs),
                 "sid": info["sid"],
+                "in_t2": in_t2,
                 "title": title,
                 "singer": singer,
-                "offset_x": 0.0,
-                "offset_y": 0.0,
-                "zoom": rec_zoom,
+                "offset_x": init_ox,
+                "offset_y": init_oy,
+                "zoom": init_zoom,
                 "recommended_zoom": rec_zoom,
+                "ambient_fill": use_ambient,
                 "has_eyecatch": self._studio_eyecatch is not None,
                 "has_local": local_eye is not None and local_eye.is_file(),
                 "source_kind": src_kind,
@@ -1272,7 +1943,16 @@ class TopStarStudioApi:
                 else self._studio_fallback_img.resize((540 * factor, 116 * factor), Image.LANCZOS)
             )
             return _pil_to_b64(fb, fmt="PNG", compress_level=1)
-        return ""
+        img = composer.render_preview_image(
+            scale_factor=factor,
+            offset_x=float(ox),
+            offset_y=float(oy),
+            zoom=float(zoom),
+            fast=bool(fast),
+            ambient_fill=bool(ambient_fill),
+            output_scale=out_scale,
+        )
+        return _pil_to_b64(img, fmt="PNG", compress_level=1)
 
     def studio_render(
         self,
@@ -1572,10 +2252,20 @@ class TopStarStudioApi:
         if self._window is None:
             return {"cancelled": True}
         dlg_open = getattr(getattr(webview, "FileDialog", None), "OPEN", getattr(webview, "OPEN_DIALOG", 10))
-        chosen = self._window.create_file_dialog(
-            dlg_open,
-            allow_multiple=False,
-            file_types=("Image Files (*.png;*.jpg;*.jpeg;*.bmp;*.webp)", "All files (*.*)"),
+        is_en = self._cfg.get("lang") == "en"
+        chosen = self._pick_native_path(
+            "file",
+            title="Select Local Cover Image" if is_en else "选择本地封面底图",
+            initial_dir="",
+            filters=[
+                ("Image Files" if is_en else "图片文件", "*.png;*.jpg;*.jpeg;*.bmp;*.webp"),
+                ("All Files" if is_en else "所有文件", "*.*"),
+            ],
+            fallback_args=(dlg_open,),
+            fallback_kwargs={
+                "allow_multiple": False,
+                "file_types": ("Image Files (*.png;*.jpg;*.jpeg;*.bmp;*.webp)", "All files (*.*)"),
+            },
         )
         if not chosen:
             return {"cancelled": True}
@@ -1686,18 +2376,44 @@ class TopStarStudioApi:
                 else:
                     return {"ok": False, "error": "No cover image"}
 
-                song = ct.Song(info["main_pak"])
-                song.replace_cover(png)
-                song.save_pair(info["main_pak"], as_pak=True)
-                cover_out = info["dir"] / f"{info['main_pak'].stem}_cover.png"
-                try:
-                    cover_out.write_bytes(png)
-                except OSError:
-                    pass
+                sid = info["sid"]
+                in_t2 = bool(
+                    info.get("in_t2", True)
+                    and info.get("main_pak") is not None
+                    and Path(info["main_pak"]).is_file()
+                )
+                cover_hd.save_cover_preset(
+                    sid,
+                    title=title or "",
+                    singer=singer or "",
+                    offset_x=float(ox),
+                    offset_y=float(oy),
+                    zoom=float(zoom),
+                    ambient_fill=bool(ambient_fill),
+                    eyecatch_path=self._studio_eyecatch,
+                    png_bytes=png,
+                )
+
+                if in_t2:
+                    song = ct.Song(info["main_pak"])
+                    song.replace_cover(png)
+                    song.save_pair(info["main_pak"], as_pak=True)
+                    cover_out = info["dir"] / f"{info['main_pak'].stem}_cover.png"
+                    try:
+                        cover_out.write_bytes(png)
+                    except OSError:
+                        pass
+                    return {
+                        "ok": True,
+                        "in_t2": True,
+                        "status_zh": f"已保存：{info['preview_pak'].name} 与 {cover_out.name}",
+                        "status_en": f"Saved: {info['preview_pak'].name} & {cover_out.name}",
+                    }
                 return {
                     "ok": True,
-                    "status_zh": f"已保存：{info['preview_pak'].name} 与 {cover_out.name}",
-                    "status_en": f"Saved: {info['preview_pak'].name} & {cover_out.name}",
+                    "in_t2": False,
+                    "status_zh": f"已保存 {sid} 封面预设（转换到 2代 时自动应用）",
+                    "status_en": f"Saved cover preset for {sid} (auto-applied on conversion)",
                 }
             except Exception as exc:
                 return {"ok": False, "error": str(exc)}

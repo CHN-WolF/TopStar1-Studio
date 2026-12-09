@@ -136,11 +136,21 @@
                       <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6.5 4.8 9.2 10 3"/></svg>
                     </span>
                   </th>
-                  <th class="col-sid" data-i18n="col_sid">歌曲 ID</th>
-                  <th class="col-title" data-i18n="col_title">歌名</th>
-                  <th class="col-singer" data-i18n="col_singer">歌手</th>
-                  <th class="col-source" data-i18n="col_source">来源</th>
-                  <th class="col-status" data-i18n="col_status">状态</th>
+                  <th class="col-sid sortable" data-sort="sid" tabindex="0" role="button" aria-sort="none" data-i18n-title="tip_sort_col" title="点击按此列排序（升序 / 降序 / 默认）">
+                    <span class="th-sort-inner"><span data-i18n="col_sid">歌曲 ID</span><span class="sort-arrows" aria-hidden="true"><svg width="9" height="12" viewBox="0 0 9 12" fill="none"><path class="arrow-up" d="M4.5 1.4L7.7 4.9H1.3L4.5 1.4Z" fill="currentColor"/><path class="arrow-down" d="M4.5 10.6L1.3 7.1H7.7L4.5 10.6Z" fill="currentColor"/></svg></span></span>
+                  </th>
+                  <th class="col-title sortable" data-sort="title" tabindex="0" role="button" aria-sort="none" data-i18n-title="tip_sort_col" title="点击按此列排序（升序 / 降序 / 默认）">
+                    <span class="th-sort-inner"><span data-i18n="col_title">歌名</span><span class="sort-arrows" aria-hidden="true"><svg width="9" height="12" viewBox="0 0 9 12" fill="none"><path class="arrow-up" d="M4.5 1.4L7.7 4.9H1.3L4.5 1.4Z" fill="currentColor"/><path class="arrow-down" d="M4.5 10.6L1.3 7.1H7.7L4.5 10.6Z" fill="currentColor"/></svg></span></span>
+                  </th>
+                  <th class="col-singer sortable" data-sort="singer" tabindex="0" role="button" aria-sort="none" data-i18n-title="tip_sort_col" title="点击按此列排序（升序 / 降序 / 默认）">
+                    <span class="th-sort-inner"><span data-i18n="col_singer">歌手</span><span class="sort-arrows" aria-hidden="true"><svg width="9" height="12" viewBox="0 0 9 12" fill="none"><path class="arrow-up" d="M4.5 1.4L7.7 4.9H1.3L4.5 1.4Z" fill="currentColor"/><path class="arrow-down" d="M4.5 10.6L1.3 7.1H7.7L4.5 10.6Z" fill="currentColor"/></svg></span></span>
+                  </th>
+                  <th class="col-source sortable" data-sort="source" tabindex="0" role="button" aria-sort="none" data-i18n-title="tip_sort_col" title="点击按此列排序（升序 / 降序 / 默认）">
+                    <span class="th-sort-inner"><span data-i18n="col_source">来源</span><span class="sort-arrows" aria-hidden="true"><svg width="9" height="12" viewBox="0 0 9 12" fill="none"><path class="arrow-up" d="M4.5 1.4L7.7 4.9H1.3L4.5 1.4Z" fill="currentColor"/><path class="arrow-down" d="M4.5 10.6L1.3 7.1H7.7L4.5 10.6Z" fill="currentColor"/></svg></span></span>
+                  </th>
+                  <th class="col-status sortable" data-sort="status" tabindex="0" role="button" aria-sort="none" data-i18n-title="tip_sort_col" title="点击按此列排序（升序 / 降序 / 默认）">
+                    <span class="th-sort-inner"><span data-i18n="col_status">状态</span><span class="sort-arrows" aria-hidden="true"><svg width="9" height="12" viewBox="0 0 9 12" fill="none"><path class="arrow-up" d="M4.5 1.4L7.7 4.9H1.3L4.5 1.4Z" fill="currentColor"/><path class="arrow-down" d="M4.5 10.6L1.3 7.1H7.7L4.5 10.6Z" fill="currentColor"/></svg></span></span>
+                  </th>
                 </tr>
               </thead>
               <tbody id="song-tbody"></tbody>
@@ -392,6 +402,43 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: BUILT-IN DIRECTORY PICKER ==================== -->
+  <div class="modal-backdrop" id="modal-dirpicker">
+    <div class="modal-card dirpicker-modal" role="dialog" aria-modal="true" aria-labelledby="dp-title">
+      <div class="modal-head">
+        <span class="modal-title" id="dp-title"></span>
+        <button class="win-btn" id="dp-close" data-i18n-title="win_close" title="关闭">
+          <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="dp-nav">
+        <button type="button" class="btn btn-sm dp-up-btn" id="dp-btn-up" data-i18n-title="dp_up" title="上一级 (Backspace)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
+        <input id="dp-path-input" class="input dp-path-input" spellcheck="false" />
+        <button type="button" class="btn btn-sm" id="dp-btn-go" data-i18n="dp_go">前往</button>
+      </div>
+      <div class="dp-crumbs" id="dp-crumbs"></div>
+      <div class="dp-split">
+        <aside class="dp-sidebar" id="dp-sidebar"></aside>
+        <div class="dp-list-wrap" id="dp-list-wrap">
+          <div class="dp-list" id="dp-list" role="listbox"></div>
+          <div class="dp-empty" id="dp-empty" style="display:none"></div>
+        </div>
+      </div>
+      <div class="modal-foot dp-foot">
+        <div class="dp-foot-left">
+          <button type="button" class="btn btn-ghost btn-sm" id="dp-btn-native" data-i18n="dp_native">系统弹窗...</button>
+          <span id="dp-status" class="dp-status"></span>
+        </div>
+        <div class="dp-foot-right">
+          <button type="button" class="btn" id="dp-cancel" data-i18n="cancel">取消</button>
+          <button type="button" class="btn btn-primary" id="dp-select" data-i18n="dp_select">选择此文件夹</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CONFIRM DIALOG ==================== -->
   <div class="modal-backdrop" id="modal-confirm">
     <div class="modal-card confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cfm-title">
@@ -410,6 +457,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Lightweight click-shield while isolated OS file/folder dialog is open -->
+  <div id="dialog-shield" class="dialog-shield" aria-hidden="true"></div>
 
   <!-- Toast Container -->
   <div class="toast-stack" id="toast-stack" role="region" aria-live="polite"></div>

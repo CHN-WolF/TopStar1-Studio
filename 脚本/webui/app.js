@@ -36,6 +36,7 @@
       src_addsong: "Addsong",
       status_missing: "未转换",
       status_exist: "2代已存在",
+      st_t2_only: "仅2代",
       empty_list: "暂无歌曲数据，请先选择有效的 1代 游戏目录",
       act_convert: "转换选中到 2代 Music",
       act_rebuild: "仅重生成选中歌曲封面",
@@ -83,9 +84,11 @@
       st_zoom: "图片缩放",
       st_reset: "重置位置/缩放",
       st_save: "保存并写入 pak",
+      st_save_preset: "保存封面预设",
       st_searching: (n) => `正在 ${n} 个平台并发搜索并视觉去重...`,
       st_upscaling: (eng) => `正在执行 4倍超清放大（${eng}）...`,
       st_saving: "正在 4倍超采样渲染并写入 pak...",
+      st_saving_preset: "正在 4倍超采样渲染并保存封面预设...",
       st_search_empty: "所选平台未搜到匹配的高清封面，可调整平台筛选或点“4倍超清放大”",
       st_opened_google: "已在浏览器打开谷歌图片，复制图片后回此处按 Ctrl+V 即可粘贴",
       st_opened_baidu: "已在浏览器打开百度图片，复制图片后回此处按 Ctrl+V 即可粘贴",
@@ -110,6 +113,25 @@
       confirm: "确认",
       save_apply: "确定保存",
       loading: "加载中...",
+      dp_title_t1: "选择 1代游戏目录",
+      dp_title_t2: "选择 2代游戏目录",
+      dp_up: "上一级 (Backspace)",
+      dp_go: "前往",
+      dp_select: "选择此文件夹",
+      dp_native: "系统弹窗...",
+      dp_places: "快捷位置",
+      dp_computer: "此电脑",
+      dp_local_disk: "本地磁盘",
+      dp_match_t1: "1代目录",
+      dp_match_t2: "2代目录",
+      dp_empty: "此目录下没有子文件夹，可直接点击右下角“选择此文件夹”",
+      dp_denied: "没有权限访问此目录",
+      dp_not_found: "路径不存在，请检查后重试",
+      dp_need_folder: "请先进入或选择一个有效文件夹",
+      dp_status_ok_t1: (p) => `已识别：${p}`,
+      dp_status_ok_t2: "已识别：Music 已就绪",
+      dp_status_unrec_t1: "未识别到 Pack / Addsong",
+      dp_status_unrec_t2: "未识别到 Music 目录",
       tip_back: "返回主界面 (Esc)",
       tip_theme_light: "切换到浅色模式",
       tip_theme_dark: "切换到深色模式",
@@ -119,6 +141,7 @@
       win_close: "关闭",
       tip_clear_search: "清空搜索",
       tip_toggle_all: "全选 / 取消全选当前列表",
+      tip_sort_col: "点击按此列排序（升序 / 降序，默认按歌曲 ID）",
       // Task messages
       err_no_t2: "请先选择有效的 2代游戏目录（需包含 Music 文件夹）",
       err_no_sel: "请先勾选至少一首歌曲",
@@ -139,8 +162,10 @@
       row_edit_cover: "微调封面",
       tip_row_edit_cover: "打开封面高清微调预览",
       tip_st_save: "保存并写入 pak (Ctrl+S)",
+      tip_st_save_preset: "保存当前微调参数与底图，转换到 2代 时自动应用 (Ctrl+S)",
       confirm_discard_studio_title: "放弃未保存的封面修改？",
       confirm_discard_studio_msg: "当前封面还有未写入 pak 的调整，继续切换将丢失这些修改。",
+      confirm_discard_studio_preset_msg: "当前封面还有未保存的调整，继续切换将丢失这些修改。",
       discard_continue: "放弃并继续",
       drop_main_title: "释放以设置游戏目录",
       drop_main_sub: "自动识别 1代目录（Pack / Addsong）或 2代目录（Music）",
@@ -184,6 +209,7 @@
       src_addsong: "Addsong",
       status_missing: "Unconverted",
       status_exist: "In TopStar 2",
+      st_t2_only: "TopStar 2 Only",
       empty_list: "No songs scanned yet. Select a valid TopStar 1 directory above.",
       act_convert: "Convert to TopStar 2 Music",
       act_rebuild: "Rebuild Selected Covers",
@@ -231,9 +257,11 @@
       st_zoom: "Zoom",
       st_reset: "Reset Position / Zoom",
       st_save: "Save & Write to PAK",
+      st_save_preset: "Save Cover Preset",
       st_searching: (n) => `Searching ${n} platforms & deduplicating visually...`,
       st_upscaling: (eng) => `Running 4x upscale (${eng})...`,
       st_saving: "Rendering 4x supersampled cover & writing PAK...",
+      st_saving_preset: "Rendering 4x supersampled cover preset...",
       st_search_empty: "No matching HD artwork found on selected platforms. Try more sources or 4x Upscale.",
       st_opened_google: "Opened Google Images in browser — Copy any image and press Ctrl+V here",
       st_opened_baidu: "Opened Baidu Images in browser — Copy any image and press Ctrl+V here",
@@ -258,6 +286,25 @@
       confirm: "Confirm",
       save_apply: "Save",
       loading: "Loading...",
+      dp_title_t1: "Select TopStar 1 Directory",
+      dp_title_t2: "Select TopStar 2 Directory",
+      dp_up: "Up one level (Backspace)",
+      dp_go: "Go",
+      dp_select: "Select Folder",
+      dp_native: "System Dialog...",
+      dp_places: "Quick Access",
+      dp_computer: "This PC",
+      dp_local_disk: "Local Disk",
+      dp_match_t1: "TopStar 1",
+      dp_match_t2: "TopStar 2",
+      dp_empty: "No subfolders here. Click “Select Folder” below to choose this directory.",
+      dp_denied: "Access denied for this directory",
+      dp_not_found: "Folder path not found",
+      dp_need_folder: "Please navigate into or select a valid folder first",
+      dp_status_ok_t1: (p) => `Detected: ${p}`,
+      dp_status_ok_t2: "Detected: Music Ready",
+      dp_status_unrec_t1: "Pack / Addsong not found",
+      dp_status_unrec_t2: "Music folder not found",
       tip_back: "Back to Library (Esc)",
       tip_theme_light: "Switch to Light Theme",
       tip_theme_dark: "Switch to Dark Theme",
@@ -267,6 +314,7 @@
       win_close: "Close",
       tip_clear_search: "Clear search",
       tip_toggle_all: "Toggle all visible",
+      tip_sort_col: "Click to sort (Asc / Desc; default: Song ID)",
       // Task messages
       err_no_t2: "Select a valid TopStar 2 directory (containing Music) first",
       err_no_sel: "Please check at least one song first",
@@ -287,8 +335,10 @@
       row_edit_cover: "Edit Cover",
       tip_row_edit_cover: "Open HD Cover Studio for this song",
       tip_st_save: "Save & Write to PAK (Ctrl+S)",
+      tip_st_save_preset: "Save cover preset (auto-applied when converting to TopStar 2) (Ctrl+S)",
       confirm_discard_studio_title: "Discard Unsaved Cover Changes?",
       confirm_discard_studio_msg: "This cover has unsaved adjustments not yet written to the PAK. Continue and discard them?",
+      confirm_discard_studio_preset_msg: "This cover has unsaved adjustments. Continue and discard them?",
       discard_continue: "Discard & Continue",
       drop_main_title: "Release to Set Game Directory",
       drop_main_sub: "Auto-detects TopStar 1 (Pack / Addsong) or TopStar 2 (Music) folder",
@@ -318,12 +368,15 @@
     focusedKey: null,
     lastCheckedAnchorKey: null,
     searchQuery: "",
+    sortKey: "sid",
+    sortDir: "asc",
     // Cover Studio state
     studioOpen: false,
     studioDirty: false,
     studioSongs: [],
     studioIndex: 0,
     studioSid: "",
+    studioInT2: true,
     studioOx: 0,
     studioOy: 0,
     studioZoom: 1.0,
@@ -493,6 +546,7 @@
     renderSummaryStatus();
     refreshStudioLabels();
     if ($("modal-platforms").classList.contains("open")) renderPlatformModalGrid();
+    if ($("modal-dirpicker").classList.contains("open")) renderDirPickerView();
     if ($("modal-gallery").classList.contains("open")) {
       $("gal-title").textContent = tr("gal_title", state.studioSid, state.studioCandidates.length);
       renderGalleryTabs();
@@ -571,16 +625,89 @@
     }
   }
 
+  function sortedSongs(list) {
+    const arr = Array.isArray(list) ? list : [];
+    const key = state.sortKey;
+    const dir = state.sortDir;
+    if (!key || !dir) return arr;
+
+    const mul = dir === "desc" ? -1 : 1;
+    const collator = new Intl.Collator(state.lang === "en" ? "en" : "zh-CN", {
+      numeric: true,
+      sensitivity: "base",
+    });
+
+    return arr
+      .map((row, idx) => ({ row, idx }))
+      .sort((a, b) => {
+        const ra = a.row;
+        const rb = b.row;
+        let cmp = 0;
+
+        if (key === "sid") {
+          cmp = collator.compare(ra.sid || "", rb.sid || "") * mul;
+        } else if (key === "title" || key === "singer") {
+          const va = (ra[key] || "").trim();
+          const vb = (rb[key] || "").trim();
+          if (!va && !vb) cmp = 0;
+          else if (!va) return 1; // Always place empty values at the bottom
+          else if (!vb) return -1;
+          else cmp = collator.compare(va, vb) * mul;
+        } else if (key === "source") {
+          const sa = ra.source === "pack" ? 0 : 1;
+          const sb = rb.source === "pack" ? 0 : 1;
+          cmp = (sa - sb) * mul;
+        } else if (key === "status") {
+          const ea = ra.exists ? 1 : 0; // Asc: 未转换 first, then 2代已存在
+          const eb = rb.exists ? 1 : 0;
+          cmp = (ea - eb) * mul;
+        }
+        return cmp !== 0 ? cmp : a.idx - b.idx;
+      })
+      .map((x) => x.row);
+  }
+
+  function syncSortHeaderUi() {
+    document.querySelectorAll(".song-table thead th.sortable").forEach((th) => {
+      const k = th.dataset.sort;
+      const isActive = !!k && k === state.sortKey && (state.sortDir === "asc" || state.sortDir === "desc");
+      th.classList.toggle("sort-asc", isActive && state.sortDir === "asc");
+      th.classList.toggle("sort-desc", isActive && state.sortDir === "desc");
+      th.setAttribute(
+        "aria-sort",
+        isActive ? (state.sortDir === "asc" ? "ascending" : "descending") : "none"
+      );
+    });
+  }
+
+  function toggleColumnSort(key) {
+    if (!key) return;
+    if (state.sortKey !== key) {
+      state.sortKey = key;
+      state.sortDir = "asc";
+    } else if (state.sortDir === "asc") {
+      state.sortDir = "desc";
+    } else {
+      state.sortKey = "sid";
+      state.sortDir = "asc";
+    }
+    syncSortHeaderUi();
+    renderSongTable();
+    if (api()) api().save_prefs({ sort_key: state.sortKey, sort_dir: state.sortDir });
+  }
+
   function visibleSongs() {
     const kw = state.searchQuery.trim().toLowerCase();
     const list = state.scan.songs || [];
-    if (!kw) return list;
-    return list.filter(
-      (r) =>
-        r.sid.toLowerCase().includes(kw) ||
-        (r.title || "").toLowerCase().includes(kw) ||
-        (r.singer || "").toLowerCase().includes(kw)
-    );
+    const filtered = !kw
+      ? list
+      : list.filter(
+          (r) =>
+            r.sid.toLowerCase().includes(kw) ||
+            (r.title || "").toLowerCase().includes(kw) ||
+            (r.singer || "").toLowerCase().includes(kw)
+        );
+    return sortedSongs(filtered);
   }
 
   function syncTableRowStates() {
@@ -659,7 +786,7 @@
       const isChecked = state.checkedKeys.has(r.key);
       if (isChecked) trEl.classList.add("checked");
       if (state.focusedKey === r.key) trEl.classList.add("focused");
-      if (r.exists) trEl.classList.add("has-studio");
+      trEl.classList.add("has-studio");
       trEl.dataset.key = r.key;
       trEl.dataset.sid = r.sid;
       trEl.dataset.exists = r.exists ? "1" : "0";
@@ -670,9 +797,7 @@
       const stText = r.exists ? tr("status_exist") : tr("status_missing");
       const stCls = r.exists ? "is-exist" : "is-missing";
       const hasSinger = !!(r.singer && r.singer.trim());
-      const quickBtnHtml = r.exists
-        ? `<button type="button" class="row-studio-btn" title="${escHtml(editTip)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>${escHtml(editLabel)}</span></button>`
-        : "";
+      const quickBtnHtml = `<button type="button" class="row-studio-btn" title="${escHtml(editTip)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>${escHtml(editLabel)}</span></button>`;
 
       trEl.innerHTML = `
         <td class="col-check">
@@ -702,7 +827,7 @@
       });
       trEl.addEventListener("dblclick", (e) => {
         if (e.target.closest(".col-check") || e.target.closest(".row-studio-btn")) return;
-        if (r.exists) openStudio(r.sid);
+        openStudio(r.sid);
       });
       frag.appendChild(trEl);
     }
@@ -771,9 +896,33 @@
     updateSliderStyle($("st-sl-zoom"));
   }
 
+  function studioSongOptionLabel(s) {
+    if (!s) return "";
+    if (s.in_t2 === false) return `${s.sid} (${tr("status_missing")})`;
+    if (s.in_t1 === false) return `${s.sid} (${tr("st_t2_only")})`;
+    return s.sid;
+  }
+
+  function refreshStudioSaveButton() {
+    const btn = $("st-btn-save");
+    if (!btn) return;
+    const lblKey = state.studioInT2 ? "st_save" : "st_save_preset";
+    const tipKey = state.studioInT2 ? "tip_st_save" : "tip_st_save_preset";
+    btn.title = tr(tipKey);
+    const lblSpan = btn.querySelector("[data-i18n]");
+    if (lblSpan) lblSpan.textContent = tr(lblKey);
+  }
+
   function refreshStudioLabels() {
     if (!state.studioOpen) return;
     $("st-status-text").textContent = state.lang === "en" ? state.studioStatusEn : state.studioStatusZh;
+    refreshStudioSaveButton();
+    const sel = $("st-song-select");
+    if (sel && sel.options.length === state.studioSongs.length) {
+      for (let i = 0; i < state.studioSongs.length; i++) {
+        sel.options[i].textContent = studioSongOptionLabel(state.studioSongs[i]);
+      }
+    }
     const total = state.studioCandidates.length;
     if (total > 1) {
       $("st-btn-next-cand").textContent = tr("st_next_cand_n", state.studioCandIdx + 1, total);
@@ -827,7 +976,7 @@
     if (!state.studioOpen || !state.studioDirty) return true;
     return await showConfirm(
       tr("confirm_discard_studio_title"),
-      tr("confirm_discard_studio_msg"),
+      tr(state.studioInT2 ? "confirm_discard_studio_msg" : "confirm_discard_studio_preset_msg"),
       { okText: tr("discard_continue"), danger: true }
     );
   }
@@ -836,6 +985,7 @@
     if (!st || !st.ok) return;
     state.studioIndex = st.index;
     state.studioSid = st.sid;
+    state.studioInT2 = st.in_t2 !== false;
     state.studioOx = st.offset_x || 0;
     state.studioOy = st.offset_y || 0;
     state.studioZoom = st.zoom || 1.0;
@@ -846,6 +996,9 @@
     state.studioCandIdx = -1;
     setStudioDirty(false);
 
+    if (typeof st.ambient_fill === "boolean") {
+      setToggleVisual("st-tog-ambient", "st-chk-ambient", st.ambient_fill);
+    }
     $("st-song-select").value = String(st.index);
     $("st-counter").textContent = `${st.index + 1} / ${st.total}`;
     $("st-title").value = st.title || "";
@@ -859,11 +1012,13 @@
 
   async function openStudio(initialSid = null, customTarget = null) {
     if (!api()) return;
+    const orderedSids = sortedSongs(state.scan.songs || []).map((r) => r.sid);
     const res = await api().studio_open(
       initialSid,
       customTarget,
       $("st-chk-ambient").checked,
-      $("st-chk-zoom2x").checked ? 2 : 1
+      $("st-chk-zoom2x").checked ? 2 : 1,
+      orderedSids
     );
     if (!res || !res.ok) {
       showToast(res && res.code === "no_t2_songs" ? tr("err_no_t2_songs") : tr("err_no_t2"), "warn");
@@ -875,7 +1030,7 @@
     state.studioSongs.forEach((s, idx) => {
       const opt = document.createElement("option");
       opt.value = String(idx);
-      opt.textContent = s.sid;
+      opt.textContent = studioSongOptionLabel(s);
       sel.appendChild(opt);
     });
 
@@ -1148,6 +1303,273 @@
   $("modal-gallery").addEventListener("click", (e) => {
     if (e.target === $("modal-gallery")) closeGalleryModal();
   });
+
+  // ---- Built-in In-App Directory Picker Modal (Zero OS Explorer 1000Hz Drag Lag) ----
+  const dpState = {
+    which: "t1",
+    isComputer: false,
+    currentPath: "",
+    parentPath: "",
+    selectedPath: "",
+    breadcrumbs: [],
+    places: [],
+    drives: [],
+    folders: [],
+    status: { valid: false },
+    errorCode: "",
+  };
+
+  function closeDirPicker() {
+    $("modal-dirpicker").classList.remove("open");
+    restoreModalFocus();
+  }
+
+  function formatDirPickerStatus(statusObj, which) {
+    if (!statusObj) return { text: "", cls: "" };
+    if (which === "t1") {
+      if (statusObj.valid) {
+        const parts = [];
+        if (statusObj.has_pack) parts.push(tr("pack_label"));
+        if (statusObj.has_addsong) parts.push(tr("addsong_label"));
+        return { text: tr("dp_status_ok_t1", parts.join(" · ")), cls: "ok" };
+      }
+      return { text: tr("dp_status_unrec_t1"), cls: "warn" };
+    }
+    if (statusObj.valid) {
+      return { text: tr("dp_status_ok_t2"), cls: "ok" };
+    }
+    return { text: tr("dp_status_unrec_t2"), cls: "warn" };
+  }
+
+  function updateDirPickerStatusUi(statusObj) {
+    const el = $("dp-status");
+    const targetPath = dpState.selectedPath || dpState.currentPath;
+    if (!targetPath || dpState.isComputer && !dpState.selectedPath) {
+      el.textContent = "";
+      el.className = "dp-status";
+      $("dp-select").disabled = true;
+      return;
+    }
+    $("dp-select").disabled = false;
+    const fmt = formatDirPickerStatus(statusObj, dpState.which);
+    el.textContent = fmt.text;
+    el.className = `dp-status ${fmt.cls}`;
+    el.title = targetPath;
+  }
+
+  function renderDirPickerView() {
+    $("dp-title").textContent = tr(dpState.which === "t2" ? "dp_title_t2" : "dp_title_t1");
+    $("dp-path-input").value = dpState.isComputer ? "" : dpState.currentPath;
+    $("dp-path-input").placeholder = dpState.isComputer ? tr("dp_computer") : "";
+    $("dp-btn-up").disabled = dpState.isComputer || !dpState.parentPath;
+
+    // Breadcrumbs
+    const crumbs = $("dp-crumbs");
+    crumbs.innerHTML = "";
+    const addCrumb = (label, path, isActive) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `dp-crumb ${isActive ? "active" : ""}`;
+      b.textContent = label;
+      b.addEventListener("click", () => loadDirPickerPath(path));
+      crumbs.appendChild(b);
+    };
+    const addSep = () => {
+      const s = document.createElement("span");
+      s.className = "dp-crumb-sep";
+      s.textContent = "›";
+      crumbs.appendChild(s);
+    };
+    addCrumb(tr("dp_computer"), "__computer__", dpState.isComputer);
+    dpState.breadcrumbs.forEach((c, idx) => {
+      addSep();
+      addCrumb(c.label, c.path, !dpState.isComputer && idx === dpState.breadcrumbs.length - 1);
+    });
+    crumbs.scrollLeft = crumbs.scrollWidth;
+
+    // Sidebar (Quick Access + Drives)
+    const side = $("dp-sidebar");
+    side.innerHTML = "";
+    const folderIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
+    const driveIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 17h.01M10 17h.01"/><path d="M5.45 5.11 2 13h20l-3.45-7.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>';
+    const curLow = (dpState.currentPath || "").toLowerCase();
+
+    if (dpState.places.length) {
+      const hdr = document.createElement("div");
+      hdr.className = "dp-side-section";
+      hdr.textContent = tr("dp_places");
+      side.appendChild(hdr);
+      for (const pl of dpState.places) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = !dpState.isComputer && pl.path.toLowerCase() === curLow;
+        btn.className = `dp-side-item ${active ? "active" : ""}`;
+        const lbl = state.lang === "en" ? pl.label_en : pl.label_zh;
+        btn.title = pl.path;
+        btn.innerHTML = `${folderIcon}<span>${escHtml(lbl)}</span>`;
+        btn.addEventListener("click", () => loadDirPickerPath(pl.path));
+        side.appendChild(btn);
+      }
+    }
+
+    const dHdr = document.createElement("div");
+    dHdr.className = "dp-side-section";
+    dHdr.textContent = tr("dp_computer");
+    side.appendChild(dHdr);
+    for (const d of dpState.drives) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const active = !dpState.isComputer && d.path.toLowerCase() === curLow;
+      btn.className = `dp-side-item ${active ? "active" : ""}`;
+      const lbl = d.label ? `${d.label} (${d.letter})` : `${tr("dp_local_disk")} (${d.letter})`;
+      btn.title = d.path;
+      btn.innerHTML = `${driveIcon}<span>${escHtml(lbl)}</span>`;
+      btn.addEventListener("click", () => loadDirPickerPath(d.path));
+      side.appendChild(btn);
+    }
+
+    // Folder list
+    const listEl = $("dp-list");
+    const emptyEl = $("dp-empty");
+    listEl.innerHTML = "";
+    if (!dpState.folders.length) {
+      emptyEl.style.display = "block";
+      emptyEl.textContent = dpState.errorCode === "access_denied" ? tr("dp_denied") : tr("dp_empty");
+    } else {
+      emptyEl.style.display = "none";
+      const frag = document.createDocumentFragment();
+      for (const f of dpState.folders) {
+        const row = document.createElement("div");
+        const isSel = dpState.selectedPath && dpState.selectedPath.toLowerCase() === f.path.toLowerCase();
+        row.className = `dp-row ${isSel ? "selected" : ""}`;
+        row.dataset.path = f.path;
+        row.tabIndex = 0;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", isSel ? "true" : "false");
+        const badgeHtml = f.match
+          ? `<span class="dp-match-badge">${escHtml(tr(f.match === "t2" ? "dp_match_t2" : "dp_match_t1"))}</span>`
+          : "";
+        const iconSvg = f.is_drive ? driveIcon : folderIcon;
+        row.innerHTML = `
+          <div class="dp-row-main">
+            <span class="dp-row-icon">${iconSvg}</span>
+            <span class="dp-row-name" title="${escHtml(f.name)}">${escHtml(f.name)}</span>
+          </div>
+          ${badgeHtml}
+        `;
+        row.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          await selectDirPickerRow(f.path);
+        });
+        row.addEventListener("dblclick", (e) => {
+          e.stopPropagation();
+          loadDirPickerPath(f.path);
+        });
+        frag.appendChild(row);
+      }
+      listEl.appendChild(frag);
+    }
+
+    updateDirPickerStatusUi(dpState.status);
+  }
+
+  async function selectDirPickerRow(path) {
+    dpState.selectedPath = path || "";
+    const selLow = dpState.selectedPath.toLowerCase();
+    $("dp-list").querySelectorAll(".dp-row").forEach((el) => {
+      const hit = !!selLow && (el.dataset.path || "").toLowerCase() === selLow;
+      el.classList.toggle("selected", hit);
+      el.setAttribute("aria-selected", hit ? "true" : "false");
+    });
+    if (!dpState.selectedPath) {
+      updateDirPickerStatusUi(dpState.status);
+      return;
+    }
+    if (api() && api().inspect_directory) {
+      const res = await api().inspect_directory(dpState.selectedPath, dpState.which);
+      if (dpState.selectedPath.toLowerCase() === selLow && res && res.ok) {
+        updateDirPickerStatusUi(res.status);
+      }
+    }
+  }
+
+  async function loadDirPickerPath(path) {
+    if (!api() || !api().browse_directory) return;
+    const res = await api().browse_directory(path, dpState.which);
+    if (!res || !res.ok) {
+      showToast(tr("dp_not_found"), "warn");
+      return;
+    }
+    dpState.isComputer = !!res.is_computer;
+    dpState.currentPath = res.path || "";
+    dpState.parentPath = res.parent || "";
+    dpState.selectedPath = "";
+    dpState.breadcrumbs = res.breadcrumbs || [];
+    dpState.places = res.places || [];
+    dpState.drives = res.drives || [];
+    dpState.folders = res.folders || [];
+    dpState.status = res.status || { valid: false };
+    dpState.errorCode = res.error_code || "";
+    renderDirPickerView();
+    $("dp-list-wrap").scrollTop = 0;
+  }
+
+  async function openDirPicker(which) {
+    if (state.busy || !api()) return;
+    dpState.which = which === "t2" ? "t2" : "t1";
+    rememberModalFocus();
+    await loadDirPickerPath("");
+    $("modal-dirpicker").classList.add("open");
+    requestAnimationFrame(() => $("dp-select").focus());
+  }
+
+  async function confirmDirPickerSelection() {
+    const targetPath = dpState.selectedPath || dpState.currentPath;
+    if (!targetPath || targetPath === "__computer__") {
+      showToast(tr("dp_need_folder"), "warn");
+      return;
+    }
+    const res = await api().set_directory(dpState.which, targetPath);
+    if (!res || !res.ok) {
+      showToast(tr("dp_not_found"), "warn");
+      return;
+    }
+    closeDirPicker();
+    if (res.scan) {
+      state.scan = res.scan;
+      state.checkedKeys.clear();
+      state.lastCheckedAnchorKey = null;
+      renderDirInfo();
+      renderSongTable();
+      renderSummaryStatus();
+    }
+  }
+
+  $("dp-close").addEventListener("click", closeDirPicker);
+  $("dp-cancel").addEventListener("click", closeDirPicker);
+  $("modal-dirpicker").addEventListener("click", (e) => {
+    if (e.target === $("modal-dirpicker")) closeDirPicker();
+  });
+  $("dp-btn-up").addEventListener("click", () => {
+    if (dpState.parentPath) loadDirPickerPath(dpState.parentPath);
+  });
+  $("dp-btn-go").addEventListener("click", () => {
+    const val = $("dp-path-input").value.trim();
+    if (val) loadDirPickerPath(val);
+  });
+  $("dp-path-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const val = $("dp-path-input").value.trim();
+      if (val) loadDirPickerPath(val);
+    }
+  });
+  $("dp-list-wrap").addEventListener("click", (e) => {
+    if (e.target === $("dp-list-wrap") || e.target === $("dp-list")) {
+      selectDirPickerRow("");
+    }
+  });
+  $("dp-select").addEventListener("click", confirmDirPickerSelection);
 
   async function selectStudioCandidate(idx) {
     if (!api() || !state.studioCandidates.length) return;
@@ -1431,23 +1853,50 @@
     $("theme-light").addEventListener("click", () => applyTheme("light", true));
     $("theme-dark").addEventListener("click", () => applyTheme("dark", true));
 
-    // Directory pickers (click path box or Browse button)
-    const pickDir = async (which) => {
-      if (state.busy || !api()) return;
-      const res = await api().pick_directory(which);
-      if (res && !res.cancelled && res.scan) {
-        state.scan = res.scan;
-        state.checkedKeys.clear();
-        state.lastCheckedAnchorKey = null;
-        renderDirInfo();
-        renderSongTable();
-        renderSummaryStatus();
+    // Lightweight click-shield while isolated OS folder/file dialog is open
+    const dialogShield = $("dialog-shield");
+    const setDialogShield = (open) => {
+      if (!dialogShield) return;
+      dialogShield.classList.toggle("open", !!open);
+      dialogShield.setAttribute("aria-hidden", open ? "false" : "true");
+    };
+    if (dialogShield) {
+      dialogShield.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        if (api() && api().focus_active_dialog) api().focus_active_dialog();
+      });
+    }
+
+    // Directory pickers: smooth built-in modal by default, with optional OS System Dialog fallback
+    let pickingDir = false;
+    const pickNativeDir = async (which) => {
+      if (state.busy || pickingDir || !api()) return;
+      pickingDir = true;
+      setDialogShield(true);
+      try {
+        const res = await api().pick_directory(which);
+        if (res && !res.cancelled && res.scan) {
+          state.scan = res.scan;
+          state.checkedKeys.clear();
+          state.lastCheckedAnchorKey = null;
+          renderDirInfo();
+          renderSongTable();
+          renderSummaryStatus();
+        }
+      } finally {
+        setDialogShield(false);
+        pickingDir = false;
       }
     };
-    $("btn-pick-t1").addEventListener("click", () => pickDir("t1"));
-    $("input-t1").addEventListener("click", () => pickDir("t1"));
-    $("btn-pick-t2").addEventListener("click", () => pickDir("t2"));
-    $("input-t2").addEventListener("click", () => pickDir("t2"));
+    $("dp-btn-native").addEventListener("click", () => {
+      const w = dpState.which;
+      closeDirPicker();
+      pickNativeDir(w);
+    });
+    $("btn-pick-t1").addEventListener("click", () => openDirPicker("t1"));
+    $("input-t1").addEventListener("click", () => openDirPicker("t1"));
+    $("btn-pick-t2").addEventListener("click", () => openDirPicker("t2"));
+    $("input-t2").addEventListener("click", () => openDirPicker("t2"));
 
     // Search & quick selection (incremental state updates)
     $("input-search").addEventListener("input", (e) => {
@@ -1496,6 +1945,18 @@
       }
     });
 
+    // Sortable Column Headers (Asc -> Desc -> Default)
+    document.querySelectorAll(".song-table thead th.sortable").forEach((th) => {
+      const key = th.dataset.sort;
+      th.addEventListener("click", () => toggleColumnSort(key));
+      th.addEventListener("keydown", (e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          toggleColumnSort(key);
+        }
+      });
+    });
+
     // Song Table Keyboard Navigation (Up/Down/Space/Enter + Shift Range)
     $("song-tbody").addEventListener("keydown", (e) => {
       const trEl = e.target.closest("tr");
@@ -1519,7 +1980,7 @@
         toggleRowSelection(trEl.dataset.key, e.shiftKey);
       } else if (e.key === "Enter") {
         e.preventDefault();
-        if (trEl.dataset.exists === "1" && trEl.dataset.sid) {
+        if (trEl.dataset.sid) {
           openStudio(trEl.dataset.sid);
         } else {
           toggleRowSelection(trEl.dataset.key, false);
@@ -1614,13 +2075,22 @@
     });
 
     $("btn-open-studio").addEventListener("click", () => {
+      const songs = state.scan.songs || [];
       let initSid = null;
-      if (state.focusedKey) {
-        const hit = (state.scan.songs || []).find((r) => r.key === state.focusedKey && r.exists);
-        if (hit) initSid = hit.sid;
-      }
-      if (!initSid && state.checkedKeys.size > 0) {
-        const hit = (state.scan.songs || []).find((r) => state.checkedKeys.has(r.key) && r.exists);
+      if (state.checkedKeys.size > 0) {
+        if (state.focusedKey && state.checkedKeys.has(state.focusedKey)) {
+          const hit = songs.find((r) => r.key === state.focusedKey);
+          if (hit) initSid = hit.sid;
+        }
+        if (!initSid) {
+          const vis = visibleSongs();
+          const hit =
+            vis.find((r) => state.checkedKeys.has(r.key)) ||
+            songs.find((r) => state.checkedKeys.has(r.key));
+          if (hit) initSid = hit.sid;
+        }
+      } else if (state.focusedKey) {
+        const hit = songs.find((r) => r.key === state.focusedKey);
         if (hit) initSid = hit.sid;
       }
       openStudio(initSid);
@@ -1788,12 +2258,21 @@
     });
 
     $("st-btn-pick").addEventListener("click", async () => {
-      const res = await api().studio_pick_local_image(
-        $("st-title").value,
-        $("st-singer").value,
-        $("st-chk-ambient").checked,
-        $("st-chk-zoom2x").checked ? 2 : 1
-      );
+      if (pickingDir || !api()) return;
+      pickingDir = true;
+      setDialogShield(true);
+      let res = null;
+      try {
+        res = await api().studio_pick_local_image(
+          $("st-title").value,
+          $("st-singer").value,
+          $("st-chk-ambient").checked,
+          $("st-chk-zoom2x").checked ? 2 : 1
+        );
+      } finally {
+        setDialogShield(false);
+        pickingDir = false;
+      }
       if (!res || res.cancelled || !res.ok) return;
       state.studioOx = 0;
       state.studioOy = 0;
@@ -1852,7 +2331,7 @@
 
     const doSaveStudio = async () => {
       if ($("st-btn-save").disabled) return;
-      setStudioLoading(true, tr("st_saving"));
+      setStudioLoading(true, tr(state.studioInT2 ? "st_saving" : "st_saving_preset"));
       const res = await api().studio_save_pak(
         $("st-title").value,
         $("st-singer").value,
@@ -1876,13 +2355,17 @@
     window.addEventListener("keydown", (e) => {
       const tag = (e.target && e.target.tagName) || "";
       const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      const dpOpen = $("modal-dirpicker").classList.contains("open");
       const modalOpen =
+        dpOpen ||
         $("modal-gallery").classList.contains("open") ||
         $("modal-platforms").classList.contains("open") ||
         $("modal-confirm").classList.contains("open");
 
       if (e.key === "Escape") {
-        if ($("modal-gallery").classList.contains("open")) {
+        if (dpOpen) {
+          closeDirPicker();
+        } else if ($("modal-gallery").classList.contains("open")) {
           closeGalleryModal();
         } else if ($("modal-platforms").classList.contains("open")) {
           closePlatformModal();
@@ -1890,6 +2373,32 @@
           closeConfirm(false);
         } else if (state.studioOpen) {
           requestCloseStudio();
+        }
+        return;
+      }
+
+      if (dpOpen) {
+        if (!inInput && e.key === "Backspace" && dpState.parentPath) {
+          e.preventDefault();
+          loadDirPickerPath(dpState.parentPath);
+        } else if (!inInput && (e.key === "ArrowDown" || e.key === "ArrowUp") && dpState.folders.length) {
+          e.preventDefault();
+          const selLow = (dpState.selectedPath || "").toLowerCase();
+          let curIdx = dpState.folders.findIndex((f) => f.path.toLowerCase() === selLow);
+          if (curIdx < 0) curIdx = e.key === "ArrowDown" ? 0 : dpState.folders.length - 1;
+          else curIdx = Math.max(0, Math.min(dpState.folders.length - 1, curIdx + (e.key === "ArrowDown" ? 1 : -1)));
+          const next = dpState.folders[curIdx];
+          if (next) {
+            selectDirPickerRow(next.path);
+            const rowEl = $("dp-list").children[curIdx];
+            if (rowEl) rowEl.scrollIntoView({ block: "nearest" });
+          }
+        } else if (!inInput && e.key === "Enter" && dpState.selectedPath) {
+          const active = document.activeElement;
+          if (!active || (active.id !== "dp-select" && active.id !== "dp-cancel" && active.id !== "dp-btn-native")) {
+            e.preventDefault();
+            loadDirPickerPath(dpState.selectedPath);
+          }
         }
         return;
       }
@@ -1935,11 +2444,14 @@
     state.upscaleEngineZh = init.upscale_engine_zh || state.upscaleEngine;
     state.upscaleEngineEn = init.upscale_engine_en || state.upscaleEngine;
     state.scan = init.scan || state.scan;
+    state.sortKey = cfg.sort_key || "sid";
+    state.sortDir = cfg.sort_dir || "asc";
 
     setToggleVisual("tog-online-wrap", "chk-online-hd", cfg.use_online_hd !== false);
     setToggleVisual("tog-upscale-wrap", "chk-upscale-4x", cfg.use_upscale_4x !== false);
     applyTheme(cfg.theme || "light", false);
     updateMaximizeUi(!!init.maximized);
+    syncSortHeaderUi();
     applyLang(cfg.lang || "zh", false);
     setMainBusy(init.busy);
 
