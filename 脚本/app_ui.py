@@ -125,11 +125,17 @@ def scan_songs(t1_root: Path | None, t2_music: Path | None) -> list[dict]:
             cached_dir = ts2.find_matching_song_dir(extracted_cache, pak.stem)
             if cached_dir is not None and ts2._has_info_csv(cached_dir):
                 try:
-                    info = ts2._read_info_csv(cached_dir)
+                    info = ts2.parse_info_csv_bytes(ts2._info_csv_path(cached_dir).read_bytes())
                     title = info.get("title") or title
                     singer = info.get("singer") or singer
                 except Exception:
                     pass
+            if not singer:
+                pak_title, pak_singer = ts2.read_addsong_pak_meta(pak)
+                if pak_title:
+                    title = pak_title
+                if pak_singer:
+                    singer = pak_singer
             rows.append({
                 "key": f"add:{pak.name.lower()}",
                 "sid": sid,

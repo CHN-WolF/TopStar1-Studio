@@ -75,6 +75,41 @@ ALL_PLATFORM_IDS: list[str] = [pid for pid, _, _ in PLATFORMS]
 MUSIC_PLATFORM_IDS: set[str] = {pid for pid, _, cat in PLATFORMS if cat == "权威音乐平台"}
 WEB_PLATFORM_IDS: set[str] = {pid for pid, _, cat in PLATFORMS if cat == "搜索引擎"}
 PLATFORM_LABELS: dict[str, str] = {pid: lbl for pid, lbl, _ in PLATFORMS}
+PLATFORM_LABELS_EN: dict[str, str] = {
+    "itunes": "Apple Music / iTunes",
+    "ytmusic": "YouTube Music",
+    "vibe": "Naver VIBE (KR)",
+    "melon": "Melon (KR)",
+    "genie": "Genie (KR)",
+    "qq": "QQ Music",
+    "netease": "NetEase Cloud Music",
+    "kugou": "KuGou Music",
+    "kuwo": "KuWo Music",
+    "deezer": "Deezer (w/ Portraits)",
+    "genius": "Genius",
+    "youtube": "YouTube Official MV",
+    "musicbrainz": "MusicBrainz Archive",
+    "bing": "Bing Images",
+    "so360": "360 Images",
+}
+PLATFORM_CATEGORY_KEYS: dict[str, str] = {
+    pid: ("web" if cat == "搜索引擎" else "music")
+    for pid, _, cat in PLATFORMS
+}
+
+
+def localize_platform_source(platform_id: str, raw_source: str, lang: str = "zh") -> str:
+    """Return a clean localized platform/source display name without mutating stored Chinese metadata."""
+    if lang != "en":
+        return raw_source
+    pid = (platform_id or "").strip().lower()
+    if pid in PLATFORM_LABELS_EN:
+        return PLATFORM_LABELS_EN[pid]
+    if raw_source == "剪贴板粘贴":
+        return "Clipboard"
+    if raw_source == "本地选图":
+        return "Local Image"
+    return raw_source
 
 
 def load_enabled_platforms() -> set[str]:
@@ -134,6 +169,23 @@ TIER_LABELS = {
     TIER_ARTIST_OTHER: "歌手其他专辑",
     TIER_WEB_SEARCH: "全网搜图",
 }
+
+TIER_LABELS_EN: dict[str, str] = {
+    "单曲/MV": "Single / MV",
+    "对应专辑": "Album",
+    "歌手/别版": "Artist / Alt",
+    "歌手其他专辑": "Other Album",
+    "全网搜图": "Web Search",
+    "官方MV": "Official MV",
+    "歌手写真": "Artist Photo",
+    "手动选图": "Manual",
+}
+
+
+def localize_tier_label(label: str, lang: str = "zh") -> str:
+    if lang != "en":
+        return label
+    return TIER_LABELS_EN.get(label, label)
 
 # Exact metadata typos in TopStar1 info.csv that should be replaced outright
 _EXACT_TYPO_ARTISTS = {"sister"}
@@ -2353,8 +2405,10 @@ def _find_realesrgan_exe() -> Path | None:
     return Path(found) if found else None
 
 
-def upscale_engine_name() -> str:
-    return "Real-ESRGAN AI 4x" if _find_realesrgan_exe() is not None else "4倍高清超分(内置)"
+def upscale_engine_name(lang: str = "zh") -> str:
+    if _find_realesrgan_exe() is not None:
+        return "Real-ESRGAN AI 4x"
+    return "4x Built-in Upscaler" if lang == "en" else "4倍高清超分(内置)"
 
 
 def _upscale_4x_realesrgan(src_path: Path, dst_path: Path, exe: Path) -> bool:

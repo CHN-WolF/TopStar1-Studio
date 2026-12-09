@@ -7,11 +7,21 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <div id="app-shell" class="app-shell">
+    <!-- Frameless Edge/Corner Resize Handles -->
+    <div class="resize-handle rh-n"  data-edge="n"></div>
+    <div class="resize-handle rh-s"  data-edge="s"></div>
+    <div class="resize-handle rh-w"  data-edge="w"></div>
+    <div class="resize-handle rh-e"  data-edge="e"></div>
+    <div class="resize-handle rh-nw" data-edge="nw"></div>
+    <div class="resize-handle rh-ne" data-edge="ne"></div>
+    <div class="resize-handle rh-sw" data-edge="sw"></div>
+    <div class="resize-handle rh-se" data-edge="se"></div>
+
     <!-- Custom Frameless Integrated Titlebar -->
     <header class="titlebar">
       <div class="titlebar-left">
-        <button id="btn-studio-back" class="btn-back-main" style="display:none" title="Esc">
+        <button id="btn-studio-back" class="btn-back-main" style="display:none" data-i18n-title="tip_back" title="返回主界面 (Esc)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           <span data-i18n="studio_back">返回主界面</span>
         </button>
@@ -22,7 +32,7 @@
         <span id="titlebar-sub" class="brand-sub pywebview-drag-region" data-i18n="app_subtitle">歌曲转换工具</span>
       </div>
 
-      <div class="titlebar-drag-spacer pywebview-drag-region"></div>
+      <div id="titlebar-drag-spacer" class="titlebar-drag-spacer pywebview-drag-region"></div>
 
       <div class="titlebar-right">
         <!-- Bilingual Switcher -->
@@ -33,10 +43,10 @@
 
         <!-- Theme Switcher -->
         <div class="segmented" role="group" aria-label="Theme">
-          <button class="seg-btn active" id="theme-light" data-theme-set="light" title="Light">
+          <button class="seg-btn active" id="theme-light" data-theme-set="light" data-i18n-title="tip_theme_light" title="切换到浅色模式">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           </button>
-          <button class="seg-btn" id="theme-dark" data-theme-set="dark" title="Dark">
+          <button class="seg-btn" id="theme-dark" data-theme-set="dark" data-i18n-title="tip_theme_dark" title="切换到深色模式">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
         </div>
@@ -45,13 +55,14 @@
 
         <!-- Frameless Window Controls -->
         <div class="win-controls">
-          <button class="win-btn" id="win-min" aria-label="Minimize">
+          <button class="win-btn" id="win-min" data-i18n-title="win_min" title="最小化" aria-label="Minimize">
             <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.3"/></svg>
           </button>
-          <button class="win-btn" id="win-max" aria-label="Maximize">
-            <svg width="11" height="11" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+          <button class="win-btn" id="win-max" title="最大化" aria-label="Maximize">
+            <svg id="icon-max" width="11" height="11" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+            <svg id="icon-restore" class="hidden" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.8" y="3.4" width="6.4" height="6.4" rx="1"/><path d="M3.8 3.4V2.5a.9.9 0 0 1 .9-.9h4.8a.9.9 0 0 1 .9.9v4.8a.9.9 0 0 1-.9.9h-.9"/></svg>
           </button>
-          <button class="win-btn close" id="win-close" aria-label="Close">
+          <button class="win-btn close" id="win-close" data-i18n-title="win_close" title="关闭" aria-label="Close">
             <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
           </button>
         </div>
@@ -61,38 +72,46 @@
     <div class="workspace-wrap">
       <!-- ==================== VIEW 1: MAIN WORKSPACE ==================== -->
       <main class="main-view" id="main-view">
-        <!-- Card 01: Directories -->
+        <!-- Top Compact 2-Column Directories Strip -->
         <section class="card dir-card">
-          <div class="dir-row">
-            <span class="dir-label" data-i18n="t1_dir_label">1代游戏目录</span>
-            <div class="dir-input-wrap">
-              <input id="input-t1" class="input" readonly data-i18n-placeholder="t1_dir_placeholder" placeholder="请选择 1代游戏根目录（含 Pack / Addsong）" />
-              <div id="info-t1" class="dir-hint"></div>
+          <div class="dir-tile">
+            <div class="dir-tile-head">
+              <span class="dir-label" data-i18n="t1_dir_label">1代游戏目录</span>
+              <span id="info-t1" class="dir-hint"></span>
             </div>
-            <button id="btn-pick-t1" class="btn" data-i18n="choose_dir">选择目录...</button>
+            <div class="dir-field">
+              <svg class="dir-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <input id="input-t1" class="dir-path-input" readonly data-i18n-placeholder="t1_dir_placeholder" placeholder="请选择 1代游戏根目录（含 Pack / Addsong）" />
+              <button id="btn-pick-t1" class="btn btn-sm dir-pick-btn" data-i18n="choose_dir">选择目录...</button>
+            </div>
           </div>
-          <div class="dir-row">
-            <span class="dir-label" data-i18n="t2_dir_label">2代游戏目录</span>
-            <div class="dir-input-wrap">
-              <input id="input-t2" class="input" readonly data-i18n-placeholder="t2_dir_placeholder" placeholder="请选择 2代游戏根目录（含 Music）" />
-              <div id="info-t2" class="dir-hint"></div>
+          <div class="dir-tile">
+            <div class="dir-tile-head">
+              <span class="dir-label" data-i18n="t2_dir_label">2代游戏目录</span>
+              <span id="info-t2" class="dir-hint"></span>
             </div>
-            <button id="btn-pick-t2" class="btn" data-i18n="choose_dir">选择目录...</button>
+            <div class="dir-field">
+              <svg class="dir-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <input id="input-t2" class="dir-path-input" readonly data-i18n-placeholder="t2_dir_placeholder" placeholder="请选择 2代游戏根目录（含 Music）" />
+              <button id="btn-pick-t2" class="btn btn-sm dir-pick-btn" data-i18n="choose_dir">选择目录...</button>
+            </div>
           </div>
         </section>
 
-        <!-- Card 02: Song List & Filter -->
+        <!-- Hero Focus Canvas: Song List & Filter -->
         <section class="card songs-card">
           <div class="songs-toolbar">
             <div class="search-box">
               <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <input id="input-search" class="input" data-i18n-placeholder="search_placeholder" placeholder="搜索 ID / 歌名 / 歌手..." />
-              <button id="btn-search-clear" class="search-clear" title="Clear">
+              <button id="btn-search-clear" class="search-clear" data-i18n-title="tip_clear_search" title="清空搜索">
                 <svg width="11" height="11" viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
               </button>
             </div>
 
-            <div class="toolbar-group">
+            <span class="toolbar-sep" aria-hidden="true"></span>
+
+            <div class="toolbar-group sel-segment">
               <button id="btn-sel-missing" class="btn btn-pill" data-i18n="sel_missing">仅选未转换</button>
               <button id="btn-sel-existing" class="btn btn-pill" data-i18n="sel_existing">仅选已存在</button>
               <button id="btn-sel-all" class="btn btn-pill" data-i18n="sel_all">全选</button>
@@ -113,7 +132,7 @@
               <thead>
                 <tr>
                   <th class="col-check">
-                    <span id="hdr-check" class="chk" title="Toggle all visible">
+                    <span id="hdr-check" class="chk" tabindex="0" role="checkbox" aria-checked="false" data-i18n-title="tip_toggle_all" title="全选 / 取消全选当前列表">
                       <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6.5 4.8 9.2 10 3"/></svg>
                     </span>
                   </th>
@@ -130,43 +149,53 @@
           </div>
         </section>
 
-        <!-- Card 03: Actions & Options Dock -->
+        <!-- Bottom Compact 2-Tier Actions & Status Dock -->
         <section class="card action-card">
+          <div class="progress-track" id="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+
           <div class="action-row">
-            <button id="btn-convert" class="btn btn-primary" data-i18n="act_convert">转换选中到 2代 Music</button>
-            <button id="btn-rebuild" class="btn" data-i18n="act_rebuild">仅重生成选中歌曲封面</button>
-            <button id="btn-export" class="btn" data-i18n="act_export">导出为 1代标准单曲</button>
-            <button id="btn-open-studio" class="btn btn-soft" data-i18n="act_studio">封面微调预览...</button>
+            <button id="btn-convert" class="btn btn-primary">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
+              <span id="btn-convert-label" data-i18n="act_convert">转换选中到 2代 Music</span>
+            </button>
+            <button id="btn-rebuild" class="btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span data-i18n="act_rebuild">仅重生成选中歌曲封面</span>
+            </button>
+            <button id="btn-export" class="btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="act_export">导出为 1代标准单曲</span>
+            </button>
+            <button id="btn-open-studio" class="btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span data-i18n="act_studio">封面微调预览...</span>
+            </button>
             <button id="btn-stop-task" class="btn btn-danger" style="display:none">
               <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="8" height="8" rx="1.6"/></svg>
               <span id="btn-stop-label" data-i18n="act_stop">停止任务</span>
             </button>
 
             <div class="action-row-right">
-              <label class="toggle-label muted">
-                <span class="toggle" id="tog-log-wrap"><input type="checkbox" id="chk-show-log" /><span class="toggle-knob"></span></span>
-                <span data-i18n="show_log">显示详细日志</span>
-              </label>
+              <button id="btn-toggle-log" type="button" class="btn btn-ghost btn-sm log-toggle-btn" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                <span data-i18n="show_log">运行日志</span>
+              </button>
             </div>
           </div>
 
           <div class="options-row">
-            <label class="toggle-label">
-              <span class="toggle on" id="tog-online-wrap"><input type="checkbox" id="chk-online-hd" checked /><span class="toggle-knob"></span></span>
-              <span data-i18n="opt_online_hd">联网获取高清封面（优先官方专辑图）</span>
-            </label>
-            <label class="toggle-label">
-              <span class="toggle on" id="tog-upscale-wrap"><input type="checkbox" id="chk-upscale-4x" checked /><span class="toggle-knob"></span></span>
-              <span id="lbl-upscale-4x" data-i18n="opt_upscale_4x">无高清时自动 4倍超清放大</span>
-            </label>
-            <div class="action-row-right">
-              <button id="btn-platforms-main" class="btn btn-sm"></button>
-            </div>
-          </div>
-
-          <div class="progress-wrap">
-            <div class="progress-track">
-              <div id="progress-fill" class="progress-fill"></div>
+            <div class="options-left">
+              <label class="toggle-label">
+                <span class="toggle on" id="tog-online-wrap"><input type="checkbox" id="chk-online-hd" checked /><span class="toggle-knob"></span></span>
+                <span data-i18n="opt_online_hd">联网获取高清封面（优先官方专辑图）</span>
+              </label>
+              <label class="toggle-label">
+                <span class="toggle on" id="tog-upscale-wrap"><input type="checkbox" id="chk-upscale-4x" checked /><span class="toggle-knob"></span></span>
+                <span id="lbl-upscale-4x" data-i18n="opt_upscale_4x">无高清时自动 4倍超清放大</span>
+              </label>
+              <button id="btn-platforms-main" class="btn btn-ghost btn-sm"></button>
             </div>
             <div class="status-bar">
               <span id="status-text" class="tabular"></span>
@@ -223,7 +252,7 @@
             <div id="st-hud" class="stage-hud tabular"></div>
             <div id="st-loading" class="stage-loading">
               <span class="spinner"></span>
-              <span id="st-loading-text">Loading...</span>
+              <span id="st-loading-text" data-i18n="loading">加载中...</span>
             </div>
           </div>
           <div class="stage-hint" data-i18n="st_hint">左键拖拽调整位置 · 滚轮平滑缩放 · PageUp / PageDown 切换曲目 · 导出自动 4倍超采样渲染</div>
@@ -288,18 +317,34 @@
             <span id="st-dot" class="status-dot"></span>
             <span id="st-status-text"></span>
           </div>
-          <button id="st-btn-save" class="btn btn-primary" data-i18n="st_save">保存并写入 pak</button>
+          <button id="st-btn-save" class="btn btn-primary" data-i18n-title="tip_st_save" title="保存并写入 pak (Ctrl+S)">
+            <span class="save-dot" aria-hidden="true"></span>
+            <span data-i18n="st_save">保存并写入 pak</span>
+          </button>
         </div>
       </section>
     </div>
   </div>
 
+  <!-- Full-Window Dropzone Overlay -->
+  <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
+    <div class="drop-overlay-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </div>
+    <div id="drop-overlay-title" class="drop-overlay-title"></div>
+    <div id="drop-overlay-sub" class="drop-overlay-sub"></div>
+  </div>
+
   <!-- ==================== MODAL: PLATFORM FILTER ==================== -->
   <div class="modal-backdrop" id="modal-platforms">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="plat-modal-title">
       <div class="modal-head">
-        <span class="modal-title" data-i18n="plat_modal_title">搜索平台筛选设置</span>
-        <button class="win-btn" id="plat-close">
+        <span class="modal-title" id="plat-modal-title" data-i18n="plat_modal_title">搜索平台筛选设置</span>
+        <button class="win-btn" id="plat-close" data-i18n-title="win_close" title="关闭">
           <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
       </div>
@@ -333,10 +378,10 @@
 
   <!-- ==================== MODAL: CANDIDATES GALLERY ==================== -->
   <div class="modal-backdrop" id="modal-gallery">
-    <div class="modal-card gallery-modal">
+    <div class="modal-card gallery-modal" role="dialog" aria-modal="true" aria-labelledby="gal-title">
       <div class="modal-head">
         <span class="modal-title" id="gal-title"></span>
-        <button class="win-btn" id="gal-close">
+        <button class="win-btn" id="gal-close" data-i18n-title="win_close" title="关闭">
           <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
       </div>
@@ -349,7 +394,7 @@
 
   <!-- ==================== MODAL: CONFIRM DIALOG ==================== -->
   <div class="modal-backdrop" id="modal-confirm">
-    <div class="modal-card confirm-modal">
+    <div class="modal-card confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cfm-title">
       <div class="modal-head">
         <span class="modal-title" id="cfm-title"></span>
       </div>
@@ -367,7 +412,7 @@
   </div>
 
   <!-- Toast Container -->
-  <div class="toast-stack" id="toast-stack"></div>
+  <div class="toast-stack" id="toast-stack" role="region" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>

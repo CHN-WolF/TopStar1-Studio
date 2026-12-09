@@ -82,10 +82,11 @@ def _ensure_chart_tool():
 def _decode_text(raw: bytes) -> str:
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return raw.decode("utf-16")
-    for enc in ("utf-8-sig", "utf-8", "mbcs", "gbk"):
+    encs = ("utf-8-sig", "utf-8", "mbcs", "gbk", "cp949", "gb18030") if sys.platform == "win32" else ("utf-8-sig", "utf-8", "gbk", "cp949", "gb18030")
+    for enc in encs:
         try:
             return raw.decode(enc)
-        except UnicodeDecodeError:
+        except (UnicodeDecodeError, LookupError):
             continue
     return raw.decode("utf-8", errors="replace")
 
@@ -118,6 +119,21 @@ def find_matching_song_dir(directory: Path, name: str) -> Path | None:
                 return child
         except ValueError:
             continue
+    # Also check one nested subfolder level (e.g. extracted under Addsong/<song>/)
+    for child in directory.iterdir():
+        if not child.is_dir():
+            continue
+        sub = _find_case_insensitive_dir(child, name)
+        if sub is not None and _has_info_csv(sub):
+            return sub
+        for grand in child.iterdir():
+            if not grand.is_dir():
+                continue
+            try:
+                if sanitize_song_id(grand.name).lower() == target_sid and _has_info_csv(grand):
+                    return grand
+            except ValueError:
+                continue
     return None
 
 
@@ -221,16 +237,88 @@ def _has_info_csv(directory: Path) -> bool:
     return True
 
 
+def _looks_like_asset_filename(text: str) -> bool:
+    low = text.strip().lower()
+    return low.endswith((".xml", ".ogg", ".avi", ".png", ".jpg", ".jpeg", ".bmp", ".wav", ".mp3"))
+
+
+def parse_info_csv_bytes(raw: bytes) -> dict[str, str]:
+    """Tolerantly extract folder/title/singer metadata from Addsong info.csv / infor.csv bytes."""
+    text = _decode_text(raw).lstrip("\ufeff")
+    raw_lines = [line.strip() for line in text.splitlines()]
+    # Drop leading blank lines only so positional blank singer line is preserved
+    while raw_lines and raw_lines[0] == "":
+        raw_lines.pop(0)
+    non_empty = [line for line in raw_lines if line != ""]
+    if not non_empty:
+        return {"folder": "", "title": "", "singer": ""}
+
+    # Case 1: Single-row or header+row comma-separated CSV (rare custom packs)
+    if len(non_empty) <= 2 and "," in non_empty[0]:
+        rows = list(csv.reader(non_empty))
+        row = rows[-1] if rows else []
+        if len(row) >= 3:
+            return {
+                "folder": row[0].strip(),
+                "title": row[1].strip(),
+                "singer": row[2].strip(),
+            }
+
+    # Case 2: Standard TopStar1 line-oriented info.csv (lines 0=folder, 1=title, 2=singer, 3/4=levels)
+    if len(raw_lines) >= 5 and raw_lines[3].isdigit() and raw_lines[4].isdigit():
+        folder = raw_lines[0]
+        title = raw_lines[1]
+        singer = raw_lines[2]
+        if _looks_like_asset_filename(singer):
+            singer = ""
+        return {"folder": folder, "title": title, "singer": singer}
+
+    folder = non_empty[0] if len(non_empty) >= 1 else ""
+    title = non_empty[1] if len(non_empty) >= 2 else ""
+    singer = non_empty[2] if len(non_empty) >= 3 else ""
+    # Guard against blank singer causing level0 integer to shift into line 2
+    if singer and (
+        _looks_like_asset_filename(singer)
+        or (singer.isdigit() and len(non_empty) >= 4 and non_empty[3].isdigit() and not (len(non_empty) >= 5 and non_empty[4].isdigit()))
+    ):
+        singer = ""
+    return {"folder": folder, "title": title, "singer": singer}
+
+
+def read_addsong_pak_meta(pak_path: Path) -> tuple[str, str]:
+    """Read (title, singer) directly from info.csv/infor.csv inside an Addsong .pak without disk extraction."""
+    def _is_info_entry(name: str) -> bool:
+        base = name.replace("\\", "/").rsplit("/", 1)[-1].lower()
+        return base in _INFO_FILENAMES
+
+    try:
+        entries = ts1pak.read_matching_entry_bytes(pak_path, _is_info_entry, max_matches=1)
+        if not entries:
+            entries = ts1pak.read_matching_entry_bytes(
+                pak_path,
+                lambda n: n.replace("\\", "/").rsplit("/", 1)[-1].lower().endswith(".csv"),
+                max_matches=1,
+            )
+        if not entries:
+            return "", ""
+        meta = parse_info_csv_bytes(entries[0][1])
+        return meta.get("title", ""), meta.get("singer", "")
+    except Exception:
+        return "", ""
+
+
 def _read_info_csv(song_dir: Path) -> dict:
     path = _info_csv_path(song_dir)
-    text = _decode_text(path.read_bytes())
+    raw = path.read_bytes()
+    meta = parse_info_csv_bytes(raw)
+    text = _decode_text(raw)
     lines = [line.strip() for line in text.splitlines() if line.strip() != ""]
     if len(lines) < 12:
         raise ValueError(f"info.csv too short ({len(lines)} lines) in {song_dir}")
     return {
-        "folder": lines[0],
-        "title": lines[1],
-        "singer": lines[2],
+        "folder": meta["folder"] or lines[0],
+        "title": meta["title"] or lines[1],
+        "singer": meta["singer"],
         "level0": int(lines[3]),
         "level1": int(lines[4]),
         "chart0": lines[7],

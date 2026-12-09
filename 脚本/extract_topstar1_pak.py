@@ -97,7 +97,8 @@ def _decode_entry(raw: bytes, flag: int, key_byte: int):
     seed = struct.unpack_from("<I", entry, 0)[0]
     entry[12:140] = _transform(entry[12:140], seed, 32)
     name_bytes = entry[12:140].split(b"\0", 1)[0]
-    name = name_bytes.decode("mbcs", errors="strict")
+    enc = "mbcs" if sys.platform == "win32" else "gb18030"
+    name = name_bytes.decode(enc, errors="strict")
     packed_size = ((entry[147] << 24) | (entry[141] << 16) |
                    (entry[145] << 8) | entry[143])
     original_size = ((entry[142] << 24) | (entry[144] << 16) |
@@ -288,6 +289,33 @@ def find_entry_names(path: Path, predicate) -> list[str]:
     fh, mm, data, entries = list_archive(path)
     try:
         return [name for name, *_ in entries if predicate(name)]
+    finally:
+        data = None
+        if mm is not None:
+            mm.close()
+        if fh is not None:
+            fh.close()
+
+
+def read_matching_entry_bytes(
+    path: Path,
+    predicate,
+    *,
+    max_matches: int = 0,
+) -> list[tuple[str, bytes]]:
+    """Decompress and detransform matching entries directly in memory without writing to disk."""
+    fh, mm, data, entries = list_archive(path)
+    results: list[tuple[str, bytes]] = []
+    try:
+        for name, offset, packed, original, seed in entries:
+            if not predicate(name):
+                continue
+            payload = _extract_payload(data, offset, packed, original, name)
+            payload = _detransform_payload(payload, name, seed)
+            results.append((name, bytes(payload)))
+            if max_matches > 0 and len(results) >= max_matches:
+                break
+        return results
     finally:
         data = None
         if mm is not None:

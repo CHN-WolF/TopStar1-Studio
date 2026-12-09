@@ -8,6 +8,7 @@ config.pak
 
 脚本/ui_config.json
 脚本/tool_config.json
+脚本/addsong_meta_cache.json
 脚本/last_error.log
 脚本/_reverse/Client.exe
 脚本/_*.py

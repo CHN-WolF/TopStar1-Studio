@@ -18,6 +18,7 @@ TOOL_ROOT = SCRIPT_DIR.parent
 WEBUI_DIR = SCRIPT_DIR / "webui"
 UI_CONFIG_PATH = SCRIPT_DIR / "ui_config.json"
 LEGACY_CONFIG_PATH = SCRIPT_DIR / "tool_config.json"
+ADDSONG_CACHE_PATH = SCRIPT_DIR / "addsong_meta_cache.json"
 
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
@@ -42,6 +43,46 @@ def _enable_windows_dpi_awareness() -> None:
             ctypes.windll.user32.SetProcessDPIAware()
         except Exception:
             pass
+
+
+def _apply_windows_dwm_style(window, dark: bool) -> None:
+    """Apply subtle Windows 11 rounded corners and sync native surface color with Style C theme."""
+    if sys.platform != "win32" or window is None:
+        return
+    native = getattr(window, "native", None)
+    if native is None:
+        return
+    try:
+        from ctypes import wintypes
+
+        hwnd = int(native.Handle.ToInt64())
+        dwm = ctypes.windll.dwmapi.DwmSetWindowAttribute
+        dwm.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+        # DWMWA_USE_IMMERSIVE_DARK_MODE (20) & DWMWA_WINDOW_CORNER_PREFERENCE (33 = DWMWCP_ROUND = 2)
+        dark_val = ctypes.c_int(1 if dark else 0)
+        round_val = ctypes.c_int(2)
+        dwm(hwnd, 20, ctypes.byref(dark_val), 4)
+        dwm(hwnd, 33, ctypes.byref(round_val), 4)
+    except Exception:
+        pass
+    try:
+        from System import Func, Object
+        from System.Drawing import ColorTranslator
+
+        bg_hex = "#0E0F11" if dark else "#F2F2EE"
+
+        def _set_bg():
+            native.BackColor = ColorTranslator.FromHtml(bg_hex)
+            if hasattr(native, "browser") and getattr(native.browser, "webview", None) is not None:
+                native.browser.webview.DefaultBackgroundColor = ColorTranslator.FromHtml(bg_hex)
+            return None
+
+        if getattr(native, "InvokeRequired", False):
+            native.Invoke(Func[Object](_set_bg))
+        else:
+            _set_bg()
+    except Exception:
+        pass
 
 
 def load_ui_config() -> dict:
@@ -142,20 +183,67 @@ def resolve_t2_music_dir(t2_root: Path | None) -> Path | None:
     return None
 
 
+_ADDSONG_CACHE_VERSION = 1
+
+
+def _load_addsong_meta_cache() -> dict:
+    if not ADDSONG_CACHE_PATH.is_file():
+        return {}
+    try:
+        data = json.loads(ADDSONG_CACHE_PATH.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("_v") == _ADDSONG_CACHE_VERSION:
+            entries = data.get("entries")
+            if isinstance(entries, dict):
+                return entries
+    except Exception:
+        pass
+    return {}
+
+
+def _save_addsong_meta_cache(entries: dict) -> None:
+    try:
+        payload = {"_v": _ADDSONG_CACHE_VERSION, "entries": entries}
+        ADDSONG_CACHE_PATH.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except Exception:
+        pass
+
+
+def _read_t2_preview_meta(t2_song_dir: Path | None) -> tuple[str, str]:
+    if t2_song_dir is None or not t2_song_dir.is_dir():
+        return "", ""
+    try:
+        previews = sorted(t2_song_dir.glob("preview_*.pak"))
+        if not previews:
+            return "", ""
+        pb = ct.PackedBundle(previews[0])
+        mono = pb.mono()
+        if mono is None:
+            return "", ""
+        info = ct.parse_preview(mono["data"], pb.doc["big_id"])
+        title = ts2._decode_text(info.get("song_name", b"")).strip() if info.get("song_name") else ""
+        singer = ts2._decode_text(info.get("singer", b"")).strip() if info.get("singer") else ""
+        return title, singer
+    except Exception:
+        return "", ""
+
+
 def scan_songs(t1_root: Path | None, t2_music: Path | None) -> list[dict]:
     pack_dir, addsong_dir = resolve_t1_subdirs(t1_root)
-    existing_ids: set[str] = set()
+    existing_dirs: dict[str, Path] = {}
     if t2_music is not None and t2_music.is_dir():
         for child in t2_music.iterdir():
             if child.is_dir() and any(child.glob("*.pak")):
-                existing_ids.add(child.name.lower())
+                existing_dirs[child.name.lower()] = child
 
     rows: list[dict] = []
     if pack_dir is not None:
         try:
             for meta in ts2.read_discstock(pack_dir):
                 sid = meta["id"]
-                exists = sid.lower() in existing_ids
+                exists = sid.lower() in existing_dirs
                 rows.append({
                     "key": f"pack:{sid.lower()}",
                     "sid": sid,
@@ -171,22 +259,79 @@ def scan_songs(t1_root: Path | None, t2_music: Path | None) -> list[dict]:
 
     extracted_cache = TOOL_ROOT / "topstar1_extracted"
     if addsong_dir is not None:
-        for pak in sorted(addsong_dir.glob("*.pak")):
-            if pak.stem.lower() == "copyright":
-                continue
+        addsong_paks = [
+            pak for pak in sorted(addsong_dir.glob("*.pak"), key=lambda p: p.name.lower())
+            if pak.stem.lower() != "copyright"
+        ]
+        meta_cache = _load_addsong_meta_cache()
+        cache_dirty = False
+        cache_lock = threading.Lock()
+
+        def _resolve_addsong_row(pak: Path) -> dict:
+            nonlocal cache_dirty
             sid = ts2.sanitize_song_id(pak.stem)
-            exists = sid.lower() in existing_ids
+            t2_dir = existing_dirs.get(sid.lower())
+            exists = t2_dir is not None
             title = pak.stem
             singer = ""
-            cached_dir = ts2.find_matching_song_dir(extracted_cache, pak.stem)
-            if cached_dir is not None and ts2._has_info_csv(cached_dir):
-                try:
-                    info = ts2._read_info_csv(cached_dir)
-                    title = info.get("title") or title
-                    singer = info.get("singer") or singer
-                except Exception:
-                    pass
-            rows.append({
+
+            try:
+                st = pak.stat()
+                sig_mtime, sig_size = st.st_mtime_ns, st.st_size
+            except OSError:
+                sig_mtime, sig_size = 0, 0
+
+            cache_key = str(pak.resolve()).lower()
+            hit = meta_cache.get(cache_key)
+            used_cache = False
+            if (
+                isinstance(hit, dict)
+                and hit.get("mtime_ns") == sig_mtime
+                and hit.get("size") == sig_size
+                and (hit.get("singer") or not exists)
+            ):
+                title = hit.get("title") or title
+                singer = hit.get("singer") or ""
+                used_cache = True
+
+            if not used_cache:
+                # 1. Check already-extracted cache folder first (fastest when present)
+                cached_dir = ts2.find_matching_song_dir(extracted_cache, pak.stem)
+                if cached_dir is not None and ts2._has_info_csv(cached_dir):
+                    try:
+                        info = ts2.parse_info_csv_bytes(ts2._info_csv_path(cached_dir).read_bytes())
+                        title = info.get("title") or title
+                        singer = info.get("singer") or singer
+                    except Exception:
+                        pass
+
+                # 2. Read info.csv / infor.csv directly in-memory from Addsong/*.pak (no disk extraction)
+                if not singer:
+                    pak_title, pak_singer = ts2.read_addsong_pak_meta(pak)
+                    if pak_title:
+                        title = pak_title
+                    if pak_singer:
+                        singer = pak_singer
+
+                # 3. Final fallback: read singer/title from existing TopStar2 preview_<sid>.pak
+                if not singer and t2_dir is not None:
+                    t2_title, t2_singer = _read_t2_preview_meta(t2_dir)
+                    if t2_title and title == pak.stem:
+                        title = t2_title
+                    if t2_singer:
+                        singer = t2_singer
+
+                if sig_mtime or sig_size:
+                    with cache_lock:
+                        meta_cache[cache_key] = {
+                            "mtime_ns": sig_mtime,
+                            "size": sig_size,
+                            "title": title,
+                            "singer": singer,
+                        }
+                        cache_dirty = True
+
+            return {
                 "key": f"add:{pak.name.lower()}",
                 "sid": sid,
                 "title": title,
@@ -195,7 +340,19 @@ def scan_songs(t1_root: Path | None, t2_music: Path | None) -> list[dict]:
                 "kind": "addsong",
                 "pak_path": str(pak),
                 "exists": exists,
-            })
+            }
+
+        if len(addsong_paks) > 1:
+            from concurrent.futures import ThreadPoolExecutor
+
+            with ThreadPoolExecutor(max_workers=min(8, len(addsong_paks))) as pool:
+                addsong_rows = list(pool.map(_resolve_addsong_row, addsong_paks))
+        else:
+            addsong_rows = [_resolve_addsong_row(p) for p in addsong_paks]
+
+        rows.extend(addsong_rows)
+        if cache_dirty:
+            _save_addsong_meta_cache(meta_cache)
     return rows
 
 
@@ -303,6 +460,7 @@ class TopStarStudioApi:
 
         # Cover Studio state
         self._studio_lock = threading.Lock()
+        self._studio_open = False
         self._composer: CoverComposer | None = None
         self._studio_songs: list[dict] = []
         self._studio_index = 0
@@ -337,13 +495,38 @@ class TopStarStudioApi:
         return {"ok": True}
 
     def win_toggle_maximize(self) -> dict:
-        if self._window is not None:
-            if self._maximized:
-                self._window.restore()
-                self._maximized = False
-            else:
-                self._window.maximize()
-                self._maximized = True
+        win = self._window
+        if win is None:
+            return {"maximized": False}
+        native = getattr(win, "native", None)
+        if self._maximized:
+            win.restore()
+            self._maximized = False
+        else:
+            # Keep frameless maximized window above Windows taskbar on single & multi-monitor setups
+            if native is not None:
+                try:
+                    import System.Windows.Forms as WinForms
+                    from System import Func, Object
+                    from System.Drawing import Rectangle
+
+                    def _set_bounds():
+                        scr = WinForms.Screen.FromHandle(native.Handle)
+                        wa = scr.WorkingArea
+                        bd = scr.Bounds
+                        native.MaximizedBounds = Rectangle(
+                            wa.X - bd.X, wa.Y - bd.Y, wa.Width, wa.Height
+                        )
+                        return None
+
+                    if getattr(native, "InvokeRequired", False):
+                        native.Invoke(Func[Object](_set_bounds))
+                    else:
+                        _set_bounds()
+                except Exception:
+                    pass
+            win.maximize()
+            self._maximized = True
         return {"maximized": self._maximized}
 
     def win_close(self) -> dict:
@@ -352,20 +535,73 @@ class TopStarStudioApi:
             self._window.destroy()
         return {"ok": True}
 
+    def get_window_rect(self) -> dict:
+        win = self._window
+        if win is None:
+            return {"x": 0, "y": 0, "width": 1120, "height": 780, "maximized": False}
+        return {
+            "x": int(win.x),
+            "y": int(win.y),
+            "width": int(win.width),
+            "height": int(win.height),
+            "maximized": self._maximized,
+        }
+
+    def set_window_rect(self, x: int, y: int, width: int, height: int) -> None:
+        win = self._window
+        if win is None or self._maximized:
+            return
+        min_w, min_h = 940, 660
+        width = max(min_w, int(width))
+        height = max(min_h, int(height))
+        x = int(x)
+        y = int(y)
+        native = getattr(win, "native", None)
+        if sys.platform == "win32" and native is not None:
+            try:
+                scale = float(getattr(native, "_scale", 1.0))
+                hwnd = int(native.Handle.ToInt64())
+                SWP_NOZORDER = 0x0004
+                SWP_NOACTIVATE = 0x0010
+                ctypes.windll.user32.SetWindowPos(
+                    hwnd,
+                    None,
+                    int(round(x * scale)),
+                    int(round(y * scale)),
+                    int(round(width * scale)),
+                    int(round(height * scale)),
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                )
+                return
+            except Exception:
+                pass
+        win.move(x, y)
+        win.resize(width, height)
+
     # ---- Config & Directory Operations ----
 
     def get_initial_state(self) -> dict:
         self._cfg = load_ui_config()
         scan = self._build_scan_payload()
         platforms = [
-            {"id": pid, "label": lbl, "category": cat}
+            {
+                "id": pid,
+                "label": lbl,
+                "label_zh": lbl,
+                "label_en": cover_hd.PLATFORM_LABELS_EN.get(pid, lbl),
+                "category": cat,
+                "category_key": cover_hd.PLATFORM_CATEGORY_KEYS.get(pid, "music"),
+            }
             for pid, lbl, cat in cover_hd.PLATFORMS
         ]
         return {
             "config": self._cfg,
             "platforms": platforms,
-            "upscale_engine": cover_hd.upscale_engine_name(),
+            "upscale_engine": cover_hd.upscale_engine_name("zh"),
+            "upscale_engine_zh": cover_hd.upscale_engine_name("zh"),
+            "upscale_engine_en": cover_hd.upscale_engine_name("en"),
             "busy": self._worker_busy,
+            "maximized": self._maximized,
             "scan": scan,
             "auto_open_studio": str(self._initial_studio_target) if self._initial_studio_target else None,
         }
@@ -374,6 +610,8 @@ class TopStarStudioApi:
         allowed = {"theme", "lang", "use_online_hd", "use_upscale_4x", "enabled_platforms"}
         clean = {k: v for k, v in (patch or {}).items() if k in allowed}
         self._cfg = save_ui_config(clean)
+        if "theme" in clean:
+            _apply_windows_dwm_style(self._window, dark=(self._cfg.get("theme") == "dark"))
         return {"ok": True, "config": self._cfg}
 
     def _build_scan_payload(self) -> dict:
@@ -430,6 +668,71 @@ class TopStarStudioApi:
         key = "t1_root" if which == "t1" else "t2_root"
         self._cfg = save_ui_config({key: path})
         return {"cancelled": False, "path": path, "scan": self._build_scan_payload()}
+
+    def set_studio_active(self, active: bool) -> dict:
+        self._studio_open = bool(active)
+        return {"ok": True, "active": self._studio_open}
+
+    def _on_dom_drop(self, event: dict) -> None:
+        """Bound to window.dom.document.events.drop; handles folder & cover drops via pywebviewFullPath."""
+        self._emit("drop_end", {})
+        if not isinstance(event, dict):
+            return
+        dt = event.get("dataTransfer") or {}
+        files = dt.get("files") or []
+        paths = [
+            f["pywebviewFullPath"]
+            for f in files
+            if isinstance(f, dict) and f.get("pywebviewFullPath")
+        ]
+        if not paths:
+            return
+
+        if self._studio_open:
+            img_exts = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+            for raw in paths:
+                p = Path(raw).resolve()
+                if p.is_file() and p.suffix.lower() in img_exts:
+                    self._emit("drop_studio_image", {"path": str(p)})
+                    return
+            self._emit("drop_result", {"ok": False, "code": "drop_need_image"})
+            return
+
+        if self._worker_busy:
+            self._emit("drop_result", {"ok": False, "code": "busy"})
+            return
+
+        patch: dict[str, str] = {}
+        for raw in paths:
+            p = Path(raw).resolve()
+            cand_dir = p if p.is_dir() else p.parent
+            if not cand_dir.is_dir():
+                continue
+            pack_dir, add_dir = resolve_t1_subdirs(cand_dir)
+            is_t1 = bool(pack_dir or add_dir)
+            is_t2 = resolve_t2_music_dir(cand_dir) is not None
+            if is_t1 and not is_t2:
+                patch["t1_root"] = str(cand_dir)
+            elif is_t2 and not is_t1:
+                patch["t2_root"] = str(cand_dir)
+            elif is_t1 and is_t2:
+                lower = cand_dir.name.lower()
+                if lower == "music":
+                    patch["t2_root"] = str(cand_dir)
+                elif lower in ("pack", "addsong"):
+                    patch["t1_root"] = str(cand_dir)
+                else:
+                    patch["t1_root"] = str(cand_dir)
+                    patch["t2_root"] = str(cand_dir)
+
+        if patch:
+            self._cfg = save_ui_config(patch)
+            self._emit("drop_dirs_applied", {
+                "updated": sorted(patch.keys()),
+                "scan": self._build_scan_payload(),
+            })
+        else:
+            self._emit("drop_result", {"ok": False, "code": "drop_unrecognized_dir"})
 
     # ---- Batch Background Workers ----
 
@@ -843,6 +1146,7 @@ class TopStarStudioApi:
 
         with self._studio_lock:
             self._ensure_composer()
+            self._studio_open = True
             self._studio_songs = songs
             self._studio_pack_dir = pack_dir
             self._studio_add_dir = add_dir
@@ -886,11 +1190,14 @@ class TopStarStudioApi:
                 composer.set_eyecatch(hd_path)
                 rec_zoom = round(composer.recommended_zoom, 2)
                 src = meta.get("source", "在线高清")
+                src_en = "Online HD" if src == "在线高清" else cover_hd.localize_platform_source(meta.get("platform", ""), src, "en")
                 sz = meta.get("size", "")
                 t_lbl = meta.get("tier_label", "")
+                t_lbl_en = cover_hd.localize_tier_label(t_lbl, "en")
                 tag = f"[{t_lbl}] " if t_lbl else ""
+                tag_en = f"[{t_lbl_en}] " if t_lbl_en else ""
                 status_zh = f"{info['sid']}: 已加载高清封面 ({tag}{src} {sz})".strip()
-                status_en = f"{info['sid']}: Loaded HD cover ({src} {sz})".strip()
+                status_en = f"{info['sid']}: Loaded HD cover ({tag_en}{src_en} {sz})".strip()
                 src_kind = "hd"
             elif local_eye is not None and local_eye.is_file():
                 self._studio_eyecatch = local_eye
@@ -1034,11 +1341,15 @@ class TopStarStudioApi:
             meta_list = []
             for idx_i, (it, th) in enumerate(zip(items, thumbs)):
                 w, h = it["_size"]
+                pid = it.get("platform", "")
+                t_lbl = it.get("tier_label", "")
                 meta_list.append({
                     "index": idx_i,
-                    "platform": it.get("platform", ""),
+                    "platform": pid,
                     "source": it["source"],
-                    "tier_label": it.get("tier_label", ""),
+                    "source_en": cover_hd.localize_platform_source(pid, it["source"], "en"),
+                    "tier_label": t_lbl,
+                    "tier_label_en": cover_hd.localize_tier_label(t_lbl, "en"),
                     "track": it["track"],
                     "artist": it["artist"],
                     "album": it["album"] or it["track"],
@@ -1065,6 +1376,8 @@ class TopStarStudioApi:
                 img_path = first["_path"]
                 w, h = first["_size"]
                 t_lbl = first.get("tier_label", "")
+                t_lbl_en = cover_hd.localize_tier_label(t_lbl, "en")
+                src_en = cover_hd.localize_platform_source(first.get("platform", ""), first["source"], "en")
                 cover_hd.save_online_cover_choice(sid, img_path, {
                     "platform": first.get("platform", ""),
                     "source": first["source"],
@@ -1083,6 +1396,7 @@ class TopStarStudioApi:
                 rec_zoom = round(composer.recommended_zoom, 2)
                 preview = self._render_current_b64(0.0, 0.0, rec_zoom, use_ambient, use_scale, fast=False)
                 tag = f"[{t_lbl}] " if t_lbl else ""
+                tag_en = f"[{t_lbl_en}] " if t_lbl_en else ""
                 self._emit("studio_search_done", {
                     "gen": gen,
                     "sid": sid,
@@ -1093,7 +1407,7 @@ class TopStarStudioApi:
                     "recommended_zoom": rec_zoom,
                     "preview": preview,
                     "status_zh": f"{sid}: 找到 {len(items)} 张不同高清图 | {tag}{first['source']} {w}×{h} ({first['album'] or first['track']})",
-                    "status_en": f"{sid}: Found {len(items)} unique HD covers | {first['source']} {w}×{h} ({first['album'] or first['track']})",
+                    "status_en": f"{sid}: Found {len(items)} unique HD covers | {tag_en}{src_en} {w}×{h} ({first['album'] or first['track']})",
                 })
 
         threading.Thread(target=worker, daemon=True).start()
@@ -1119,6 +1433,8 @@ class TopStarStudioApi:
             img_path = item["_path"]
             w, h = item["_size"]
             t_lbl = item.get("tier_label", "")
+            t_lbl_en = cover_hd.localize_tier_label(t_lbl, "en")
+            src_en = cover_hd.localize_platform_source(item.get("platform", ""), item["source"], "en")
             cover_hd.save_online_cover_choice(sid, img_path, {
                 "platform": item.get("platform", ""),
                 "source": item["source"],
@@ -1137,6 +1453,7 @@ class TopStarStudioApi:
             rec_zoom = round(composer.recommended_zoom, 2)
             preview = self._render_current_b64(0.0, 0.0, rec_zoom, ambient_fill, scale_factor, fast=False)
             tag = f"[{t_lbl}] " if t_lbl else ""
+            tag_en = f"[{t_lbl_en}] " if t_lbl_en else ""
             return {
                 "ok": True,
                 "candidate_index": pick,
@@ -1145,7 +1462,7 @@ class TopStarStudioApi:
                 "recommended_zoom": rec_zoom,
                 "preview": preview,
                 "status_zh": f"{sid}: 第 {pick + 1}/{n} 张 | {tag}{item['source']} {w}×{h} ({item['album'] or item['track']})",
-                "status_en": f"{sid}: #{pick + 1}/{n} | {item['source']} {w}×{h} ({item['album'] or item['track']})",
+                "status_en": f"{sid}: #{pick + 1}/{n} | {tag_en}{src_en} {w}×{h} ({item['album'] or item['track']})",
             }
 
     def studio_upscale_4x(self, title: str, singer: str, ambient_fill: bool, scale_factor: int) -> dict:
@@ -1188,7 +1505,12 @@ class TopStarStudioApi:
                 })
 
         threading.Thread(target=worker, daemon=True).start()
-        return {"ok": True, "engine": cover_hd.upscale_engine_name()}
+        return {
+            "ok": True,
+            "engine": cover_hd.upscale_engine_name("zh"),
+            "engine_zh": cover_hd.upscale_engine_name("zh"),
+            "engine_en": cover_hd.upscale_engine_name("en"),
+        }
 
     def studio_restore_local(self, title: str, singer: str, ambient_fill: bool, scale_factor: int) -> dict:
         with self._studio_lock:
@@ -1211,6 +1533,39 @@ class TopStarStudioApi:
                 "status_en": f"{sid}: Restored original eyecatch ({self._studio_local_eye.name})",
             }
 
+    def studio_apply_local_image(
+        self,
+        image_path: str,
+        title: str,
+        singer: str,
+        ambient_fill: bool,
+        scale_factor: int,
+    ) -> dict:
+        path = Path(image_path).resolve()
+        if not path.is_file():
+            return {"ok": False, "code": "not_found"}
+
+        with self._studio_lock:
+            if not self._studio_songs:
+                return {"ok": False, "code": "no_song"}
+            sid = self._studio_songs[self._studio_index]["sid"]
+            composer = self._ensure_composer()
+            composer.set_text(title or "", singer or "")
+            self._studio_eyecatch = path
+            self._studio_fallback_img = None
+            composer.set_eyecatch(path)
+            rec_zoom = round(composer.recommended_zoom, 2)
+            preview = self._render_current_b64(0.0, 0.0, rec_zoom, ambient_fill, scale_factor, fast=False)
+            return {
+                "cancelled": False,
+                "ok": True,
+                "zoom": rec_zoom,
+                "recommended_zoom": rec_zoom,
+                "preview": preview,
+                "status_zh": f"{sid}: 已加载本地底图 ({path.name})",
+                "status_en": f"{sid}: Loaded local image ({path.name})",
+            }
+
     def studio_pick_local_image(self, title: str, singer: str, ambient_fill: bool, scale_factor: int) -> dict:
         import webview
 
@@ -1227,25 +1582,7 @@ class TopStarStudioApi:
         path = Path(chosen[0]).resolve()
         if not path.is_file():
             return {"cancelled": True}
-
-        with self._studio_lock:
-            sid = self._studio_songs[self._studio_index]["sid"]
-            composer = self._ensure_composer()
-            composer.set_text(title or "", singer or "")
-            self._studio_eyecatch = path
-            self._studio_fallback_img = None
-            composer.set_eyecatch(path)
-            rec_zoom = round(composer.recommended_zoom, 2)
-            preview = self._render_current_b64(0.0, 0.0, rec_zoom, ambient_fill, scale_factor, fast=False)
-            return {
-                "cancelled": False,
-                "ok": True,
-                "zoom": rec_zoom,
-                "recommended_zoom": rec_zoom,
-                "preview": preview,
-                "status_zh": f"{sid}: 已选择本地底图 ({path.name})",
-                "status_en": f"{sid}: Loaded local image ({path.name})",
-            }
+        return self.studio_apply_local_image(str(path), title, singer, ambient_fill, scale_factor)
 
     def studio_open_web_search(self, engine: str, title: str, singer: str) -> dict:
         with self._studio_lock:
@@ -1376,7 +1713,7 @@ def launch_app(initial_studio_target: Path | None = None) -> None:
 
     api = TopStarStudioApi(initial_studio_target=initial_studio_target)
     cfg = load_ui_config()
-    bg_hex = "#111113" if cfg.get("theme") == "dark" else "#F6F5F1"
+    bg_hex = "#0E0F11" if cfg.get("theme") == "dark" else "#F2F2EE"
 
     win = webview.create_window(
         title="TopStar1 Studio",
@@ -1385,17 +1722,43 @@ def launch_app(initial_studio_target: Path | None = None) -> None:
         width=1120,
         height=780,
         min_size=(940, 660),
+        resizable=True,
         frameless=True,
         easy_drag=False,
+        shadow=True,
         background_color=bg_hex,
+        text_select=False,
     )
     api.attach_window(win)
+
+    def _on_shown():
+        _apply_windows_dwm_style(win, dark=(api._cfg.get("theme") == "dark"))
+
+    def _on_maximized():
+        api._maximized = True
+        api._emit("window_state", {"maximized": True})
+
+    def _on_restored():
+        api._maximized = False
+        api._emit("window_state", {"maximized": False})
+
+    win.events.shown += _on_shown
+    win.events.maximized += _on_maximized
+    win.events.restored += _on_restored
+
+    def _on_loaded(window):
+        try:
+            from webview.dom import DOMEventHandler
+            window.dom.document.events.drop += DOMEventHandler(api._on_dom_drop, prevent_default=True)
+        except Exception:
+            pass
 
     old_stdout, old_stderr = sys.stdout, sys.stderr
     sys.stdout = _STDOUT_ROUTER
     sys.stderr = _STDERR_ROUTER
     try:
-        webview.start(gui="edgechromium", debug=False)
+        gui_backend = "edgechromium" if sys.platform == "win32" else None
+        webview.start(_on_loaded, win, gui=gui_backend, debug=False)
     finally:
         api._cancel_event.set()
         sys.stdout = old_stdout

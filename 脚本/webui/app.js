@@ -45,13 +45,14 @@
       act_stopping: "正在停止...",
       stopping_status: "正在中止任务，等待当前歌曲处理完成...",
       done_cancelled: (done, total) => `任务已中止（已完成 ${done}/${total} 首）`,
-      show_log: "显示详细日志",
-      opt_online_hd: "联网获取高清封面（优先官方专辑图）",
-      opt_upscale_4x: (eng) => `无高清时自动 4倍超清放大（${eng}）`,
-      btn_platforms_main: (a, t) => `搜索平台筛选 (${a}/${t})...`,
+      show_log: "运行日志",
+      opt_online_hd: "联网获取高清封面",
+      opt_upscale_4x: (eng) => `4倍超清兜底（${eng}）`,
+      btn_platforms_main: (a, t) => `搜索平台 (${a}/${t})`,
       btn_platforms_studio: (a, t) => `平台 (${a}/${t})`,
-      scan_summary: (tot, miss, ex) => `共扫描到 ${tot} 首（未转换 ${miss}，2代已存在 ${ex}）`,
+      scan_summary: (tot, miss, ex) => `共 ${tot} 首 · 未转换 ${miss} · 已存在 ${ex}`,
       select_dirs_hint: "请选择 1代 和 2代 游戏目录",
+      t2_ready_badge: "Music 已就绪",
       log_title: "运行日志",
       log_copy: "复制",
       log_clear: "清空",
@@ -108,8 +109,18 @@
       cancel: "取消",
       confirm: "确认",
       save_apply: "确定保存",
+      loading: "加载中...",
+      tip_back: "返回主界面 (Esc)",
+      tip_theme_light: "切换到浅色模式",
+      tip_theme_dark: "切换到深色模式",
+      win_min: "最小化",
+      win_max: "最大化",
+      win_restore: "还原窗口",
+      win_close: "关闭",
+      tip_clear_search: "清空搜索",
+      tip_toggle_all: "全选 / 取消全选当前列表",
       // Task messages
-      err_no_t2: "请先在第 1 步选择有效的 2代游戏目录（需包含 Music 文件夹）",
+      err_no_t2: "请先选择有效的 2代游戏目录（需包含 Music 文件夹）",
       err_no_sel: "请先勾选至少一首歌曲",
       err_no_exist_sel: "请勾选至少一首“2代已存在”的歌曲来重生成封面",
       err_no_pack_sel: "请勾选至少一首“官方Pack”歌曲来导出 1代标准单曲",
@@ -125,6 +136,21 @@
         return `所选${lbl}已全部处理完成！输出：${out}`;
       },
       done_partial: (n, list) => `处理完成，但有 ${n} 首失败：${list}`,
+      row_edit_cover: "微调封面",
+      tip_row_edit_cover: "打开封面高清微调预览",
+      tip_st_save: "保存并写入 pak (Ctrl+S)",
+      confirm_discard_studio_title: "放弃未保存的封面修改？",
+      confirm_discard_studio_msg: "当前封面还有未写入 pak 的调整，继续切换将丢失这些修改。",
+      discard_continue: "放弃并继续",
+      drop_main_title: "释放以设置游戏目录",
+      drop_main_sub: "自动识别 1代目录（Pack / Addsong）或 2代目录（Music）",
+      drop_studio_title: "释放以替换封面底图",
+      drop_studio_sub: "支持 PNG / JPG / BMP / WebP 图片文件",
+      drop_applied_t1: "已识别并更新 1代游戏目录",
+      drop_applied_t2: "已识别并更新 2代游戏目录",
+      drop_applied_both: "已识别并更新 1代与 2代游戏目录",
+      drop_unrecognized_dir: "未识别到有效的 1代（Pack/Addsong）或 2代（Music）目录",
+      drop_need_image: "请拖入 PNG / JPG / BMP / WebP 图片文件",
     },
     en: {
       app_title: "TopStar1 Studio",
@@ -167,13 +193,14 @@
       act_stopping: "Stopping...",
       stopping_status: "Stopping after current song finishes...",
       done_cancelled: (done, total) => `Task stopped (${done}/${total} completed)`,
-      show_log: "Show Detailed Log",
-      opt_online_hd: "Fetch Online HD Covers (Official Artwork First)",
-      opt_upscale_4x: (eng) => `Auto 4x AI Upscale Fallback (${eng})`,
-      btn_platforms_main: (a, t) => `Sources (${a}/${t})...`,
+      show_log: "Log",
+      opt_online_hd: "Online HD Covers",
+      opt_upscale_4x: (eng) => `4x Upscale (${eng})`,
+      btn_platforms_main: (a, t) => `Sources (${a}/${t})`,
       btn_platforms_studio: (a, t) => `Sources (${a}/${t})`,
-      scan_summary: (tot, miss, ex) => `Scanned ${tot} songs (${miss} unconverted, ${ex} in TopStar 2)`,
+      scan_summary: (tot, miss, ex) => `${tot} songs · ${miss} pending · ${ex} ready`,
       select_dirs_hint: "Select TopStar 1 and TopStar 2 directories",
+      t2_ready_badge: "Music Ready",
       log_title: "Activity Log",
       log_copy: "Copy",
       log_clear: "Clear",
@@ -230,6 +257,16 @@
       cancel: "Cancel",
       confirm: "Confirm",
       save_apply: "Save",
+      loading: "Loading...",
+      tip_back: "Back to Library (Esc)",
+      tip_theme_light: "Switch to Light Theme",
+      tip_theme_dark: "Switch to Dark Theme",
+      win_min: "Minimize",
+      win_max: "Maximize",
+      win_restore: "Restore",
+      win_close: "Close",
+      tip_clear_search: "Clear search",
+      tip_toggle_all: "Toggle all visible",
       // Task messages
       err_no_t2: "Select a valid TopStar 2 directory (containing Music) first",
       err_no_sel: "Please check at least one song first",
@@ -247,6 +284,21 @@
         return `All selected ${lbl} completed! Output: ${out}`;
       },
       done_partial: (n, list) => `Completed with ${n} failure(s): ${list}`,
+      row_edit_cover: "Edit Cover",
+      tip_row_edit_cover: "Open HD Cover Studio for this song",
+      tip_st_save: "Save & Write to PAK (Ctrl+S)",
+      confirm_discard_studio_title: "Discard Unsaved Cover Changes?",
+      confirm_discard_studio_msg: "This cover has unsaved adjustments not yet written to the PAK. Continue and discard them?",
+      discard_continue: "Discard & Continue",
+      drop_main_title: "Release to Set Game Directory",
+      drop_main_sub: "Auto-detects TopStar 1 (Pack / Addsong) or TopStar 2 (Music) folder",
+      drop_studio_title: "Release to Replace Cover Artwork",
+      drop_studio_sub: "Supports PNG, JPG, BMP, and WebP images",
+      drop_applied_t1: "Detected and set TopStar 1 directory",
+      drop_applied_t2: "Detected and set TopStar 2 directory",
+      drop_applied_both: "Detected and set TopStar 1 & 2 directories",
+      drop_unrecognized_dir: "Folder not recognized as TopStar 1 (Pack/Addsong) or TopStar 2 (Music)",
+      drop_need_image: "Please drop a PNG, JPG, BMP, or WebP image file",
     },
   };
 
@@ -255,15 +307,20 @@
     lang: "zh",
     theme: "light",
     busy: false,
+    maximized: false,
     upscaleEngine: "4x",
+    upscaleEngineZh: "4x",
+    upscaleEngineEn: "4x",
     platforms: [],
     enabledPlatforms: new Set(),
     scan: { t1_root: "", t2_root: "", pack_name: "", addsong_name: "", t2_music: "", songs: [], total: 0, missing: 0, existing: 0 },
     checkedKeys: new Set(),
     focusedKey: null,
+    lastCheckedAnchorKey: null,
     searchQuery: "",
     // Cover Studio state
     studioOpen: false,
+    studioDirty: false,
     studioSongs: [],
     studioIndex: 0,
     studioSid: "",
@@ -282,6 +339,10 @@
     lastAppliedSeq: 0,
   };
 
+  const platformLabel = (p) => (state.lang === "en" ? (p.label_en || p.label) : (p.label_zh || p.label));
+  const isWebPlatform = (p) => (p.category_key ? p.category_key === "web" : p.category === "搜索引擎");
+  const currentUpscaleEngine = () => (state.lang === "en" ? state.upscaleEngineEn : state.upscaleEngineZh);
+
   const $ = (id) => document.getElementById(id);
   const tr = (key, ...args) => {
     const dict = I18N[state.lang] || I18N.zh;
@@ -291,39 +352,88 @@
 
   const api = () => window.pywebview && window.pywebview.api;
 
-  // ---- Toast & Confirm ----
-  function showToast(message, kind = "ok", duration = 3200) {
+  // ---- Interactive Dismissible Toast & Focus-Managed Modals ----
+  function showToast(message, kind = "ok", duration = 3600) {
     const stack = $("toast-stack");
     const el = document.createElement("div");
     el.className = `toast ${kind}`;
-    el.textContent = message;
-    stack.appendChild(el);
-    setTimeout(() => {
+    const iconSvg = kind === "ok"
+      ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+      : kind === "err"
+        ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+        : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+
+    el.innerHTML = `
+      <span class="toast-icon" aria-hidden="true">${iconSvg}</span>
+      <span class="toast-text">${escHtml(message)}</span>
+      <button type="button" class="toast-close" aria-label="${escHtml(tr("win_close"))}">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/>
+        </svg>
+      </button>
+    `;
+
+    let timer = null;
+    let dismissed = false;
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      if (timer) clearTimeout(timer);
       el.style.opacity = "0";
-      el.style.transform = "translateY(6px)";
-      el.style.transition = "all 0.2s ease";
-      setTimeout(() => el.remove(), 220);
-    }, duration);
+      el.style.transform = "translateY(4px)";
+      el.style.transition = "opacity 0.16s ease, transform 0.16s ease";
+      setTimeout(() => el.remove(), 170);
+    };
+    el.querySelector(".toast-close").addEventListener("click", dismiss);
+    el.addEventListener("mouseenter", () => { if (timer) clearTimeout(timer); });
+    el.addEventListener("mouseleave", () => { timer = setTimeout(dismiss, 2400); });
+    stack.appendChild(el);
+    while (stack.children.length > 4) {
+      stack.firstElementChild.remove();
+    }
+    const baseMs = kind === "err" ? Math.max(duration, 5200) : duration;
+    timer = setTimeout(dismiss, baseMs);
+  }
+
+  let lastModalFocus = null;
+  function rememberModalFocus() {
+    lastModalFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+  function restoreModalFocus() {
+    if (lastModalFocus && document.contains(lastModalFocus)) {
+      try { lastModalFocus.focus(); } catch (_) {}
+    }
+    lastModalFocus = null;
   }
 
   let confirmResolve = null;
-  function showConfirm(title, message) {
+  function closeConfirm(result) {
+    $("modal-confirm").classList.remove("open");
+    const fn = confirmResolve;
+    confirmResolve = null;
+    restoreModalFocus();
+    if (fn) fn(result);
+  }
+  function showConfirm(title, message, options = {}) {
     return new Promise((resolve) => {
+      rememberModalFocus();
       confirmResolve = resolve;
       $("cfm-title").textContent = title;
       $("cfm-msg").textContent = message;
+      const okBtn = $("cfm-ok");
+      okBtn.textContent = options.okText || tr("confirm");
+      okBtn.className = options.danger ? "btn btn-danger" : "btn btn-primary";
       $("modal-confirm").classList.add("open");
+      requestAnimationFrame(() => {
+        const focusEl = options.danger ? $("cfm-cancel") : okBtn;
+        if (focusEl) focusEl.focus();
+      });
     });
   }
-  $("cfm-cancel").addEventListener("click", () => {
-    $("modal-confirm").classList.remove("open");
-    if (confirmResolve) confirmResolve(false);
-    confirmResolve = null;
-  });
-  $("cfm-ok").addEventListener("click", () => {
-    $("modal-confirm").classList.remove("open");
-    if (confirmResolve) confirmResolve(true);
-    confirmResolve = null;
+  $("cfm-cancel").addEventListener("click", () => closeConfirm(false));
+  $("cfm-ok").addEventListener("click", () => closeConfirm(true));
+  $("modal-confirm").addEventListener("click", (e) => {
+    if (e.target === $("modal-confirm")) closeConfirm(false);
   });
 
   // ---- Theme & Language Hot-Switching ----
@@ -333,6 +443,22 @@
     $("theme-light").classList.toggle("active", state.theme === "light");
     $("theme-dark").classList.toggle("active", state.theme === "dark");
     if (persist && api()) api().save_prefs({ theme: state.theme });
+  }
+
+  function updateMaximizeUi(maximized) {
+    state.maximized = !!maximized;
+    const shell = $("app-shell");
+    if (shell) shell.classList.toggle("maximized", state.maximized);
+    const iMax = $("icon-max");
+    const iRes = $("icon-restore");
+    if (iMax) iMax.classList.toggle("hidden", state.maximized);
+    if (iRes) iRes.classList.toggle("hidden", !state.maximized);
+    const maxBtn = $("win-max");
+    if (maxBtn) {
+      const tip = state.maximized ? tr("win_restore") : tr("win_max");
+      maxBtn.title = tip;
+      maxBtn.setAttribute("aria-label", tip);
+    }
   }
 
   function applyLang(lang, persist = false) {
@@ -352,15 +478,40 @@
       const val = I18N[state.lang][k];
       if (typeof val === "string") el.placeholder = val;
     });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-title");
+      const val = I18N[state.lang][k];
+      if (typeof val === "string") el.title = val;
+    });
 
+    updateMaximizeUi(state.maximized);
     updateTitlebarMode();
-    $("lbl-upscale-4x").textContent = tr("opt_upscale_4x", state.upscaleEngine);
+    $("lbl-upscale-4x").textContent = tr("opt_upscale_4x", currentUpscaleEngine());
     refreshPlatformButtons();
     renderDirInfo();
     renderSongTable();
     renderSummaryStatus();
     refreshStudioLabels();
+    if ($("modal-platforms").classList.contains("open")) renderPlatformModalGrid();
+    if ($("modal-gallery").classList.contains("open")) {
+      $("gal-title").textContent = tr("gal_title", state.studioSid, state.studioCandidates.length);
+      renderGalleryTabs();
+      renderGalleryGrid();
+    }
     if (persist && api()) api().save_prefs({ lang: state.lang });
+  }
+
+  function updateDropOverlayCopy() {
+    const titleEl = $("drop-overlay-title");
+    const subEl = $("drop-overlay-sub");
+    if (!titleEl || !subEl) return;
+    if (state.studioOpen) {
+      titleEl.textContent = tr("drop_studio_title");
+      subEl.textContent = tr("drop_studio_sub");
+    } else {
+      titleEl.textContent = tr("drop_main_title");
+      subEl.textContent = tr("drop_main_sub");
+    }
   }
 
   function updateTitlebarMode() {
@@ -375,6 +526,7 @@
       $("titlebar-title").textContent = tr("app_title");
       $("titlebar-sub").textContent = tr("app_subtitle");
     }
+    updateDropOverlayCopy();
   }
 
   function setToggleVisual(wrapId, inputId, checked) {
@@ -392,14 +544,31 @@
   // ---- Main View Rendering ----
   function renderDirInfo() {
     const s = state.scan;
-    $("input-t1").value = s.t1_root || "";
-    $("input-t2").value = s.t2_root || "";
+    const in1 = $("input-t1");
+    const in2 = $("input-t2");
+    in1.value = s.t1_root || "";
+    in1.title = s.t1_root || "";
+    in2.value = s.t2_root || "";
+    in2.title = s.t2_root || "";
 
     const p1 = [];
-    if (s.pack_name) p1.push(`${tr("pack_label")}: ${s.pack_name}`);
-    if (s.addsong_name) p1.push(`${tr("addsong_label")}: ${s.addsong_name}`);
-    $("info-t1").textContent = p1.length ? p1.join("  ·  ") : tr("t1_unrecognized");
-    $("info-t2").textContent = s.t2_music ? `${tr("t2_output_prefix")}${s.t2_music}` : tr("t2_unrecognized");
+    if (s.pack_name) p1.push(tr("pack_label"));
+    if (s.addsong_name) p1.push(tr("addsong_label"));
+    const info1 = $("info-t1");
+    info1.textContent = p1.length ? p1.join(" · ") : tr("t1_unrecognized");
+    info1.className = `dir-hint ${p1.length ? "ok" : (s.t1_root ? "warn" : "")}`;
+    info1.title = info1.textContent;
+
+    const info2 = $("info-t2");
+    if (s.t2_music) {
+      info2.textContent = tr("t2_ready_badge");
+      info2.className = "dir-hint ok";
+      info2.title = `${tr("t2_output_prefix")}${s.t2_music}`;
+    } else {
+      info2.textContent = tr("t2_unrecognized");
+      info2.className = `dir-hint ${s.t2_root ? "warn" : ""}`;
+      info2.title = info2.textContent;
+    }
   }
 
   function visibleSongs() {
@@ -414,53 +583,132 @@
     );
   }
 
+  function syncTableRowStates() {
+    const tbody = $("song-tbody");
+    const trNodes = tbody.children;
+    let visibleCount = 0;
+    let visibleChecked = 0;
+
+    for (let i = 0; i < trNodes.length; i++) {
+      const trEl = trNodes[i];
+      const key = trEl.dataset.key;
+      if (!key) continue;
+      visibleCount++;
+      const isChecked = state.checkedKeys.has(key);
+      if (isChecked) visibleChecked++;
+      const isFocused = state.focusedKey === key;
+      trEl.classList.toggle("checked", isChecked);
+      trEl.classList.toggle("focused", isFocused);
+      trEl.setAttribute("aria-selected", isChecked ? "true" : "false");
+      const chkEl = trEl.querySelector(".chk");
+      if (chkEl) {
+        chkEl.classList.toggle("checked", isChecked);
+        chkEl.setAttribute("aria-checked", isChecked ? "true" : "false");
+      }
+    }
+
+    const allVisChecked = visibleCount > 0 && visibleChecked === visibleCount;
+    const hdrChk = $("hdr-check");
+    hdrChk.classList.toggle("checked", allVisChecked);
+    hdrChk.setAttribute("aria-checked", allVisChecked ? "true" : "false");
+    const selCount = state.checkedKeys.size;
+    $("sel-count-pill").innerHTML = tr("checked_count", selCount);
+    const convertLbl = $("btn-convert-label");
+    if (convertLbl) {
+      convertLbl.textContent = selCount > 0 ? `${tr("act_convert")} (${selCount})` : tr("act_convert");
+    }
+  }
+
+  function toggleRowSelection(key, shiftKey = false) {
+    const rows = visibleSongs();
+    const targetIdx = rows.findIndex((r) => r.key === key);
+    if (targetIdx < 0) return;
+
+    state.focusedKey = key;
+    if (shiftKey && state.lastCheckedAnchorKey) {
+      const anchorIdx = rows.findIndex((r) => r.key === state.lastCheckedAnchorKey);
+      if (anchorIdx >= 0) {
+        const shouldCheck = !state.checkedKeys.has(key);
+        const start = Math.min(anchorIdx, targetIdx);
+        const end = Math.max(anchorIdx, targetIdx);
+        for (let i = start; i <= end; i++) {
+          if (shouldCheck) state.checkedKeys.add(rows[i].key);
+          else state.checkedKeys.delete(rows[i].key);
+        }
+        syncTableRowStates();
+        return;
+      }
+    }
+
+    if (state.checkedKeys.has(key)) state.checkedKeys.delete(key);
+    else state.checkedKeys.add(key);
+    state.lastCheckedAnchorKey = key;
+    syncTableRowStates();
+  }
+
   function renderSongTable() {
     const rows = visibleSongs();
     const tbody = $("song-tbody");
     $("empty-state").style.display = rows.length ? "none" : "block";
 
+    const editLabel = tr("row_edit_cover");
+    const editTip = tr("tip_row_edit_cover");
     const frag = document.createDocumentFragment();
     for (const r of rows) {
       const trEl = document.createElement("tr");
       const isChecked = state.checkedKeys.has(r.key);
       if (isChecked) trEl.classList.add("checked");
       if (state.focusedKey === r.key) trEl.classList.add("focused");
+      if (r.exists) trEl.classList.add("has-studio");
       trEl.dataset.key = r.key;
+      trEl.dataset.sid = r.sid;
+      trEl.dataset.exists = r.exists ? "1" : "0";
+      trEl.tabIndex = 0;
+      trEl.setAttribute("aria-selected", isChecked ? "true" : "false");
 
       const srcText = r.source === "pack" ? tr("src_pack") : tr("src_addsong");
       const stText = r.exists ? tr("status_exist") : tr("status_missing");
-      const stCls = r.exists ? "pill-exist" : "pill-missing";
+      const stCls = r.exists ? "is-exist" : "is-missing";
+      const hasSinger = !!(r.singer && r.singer.trim());
+      const quickBtnHtml = r.exists
+        ? `<button type="button" class="row-studio-btn" title="${escHtml(editTip)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>${escHtml(editLabel)}</span></button>`
+        : "";
 
       trEl.innerHTML = `
         <td class="col-check">
-          <span class="chk ${isChecked ? "checked" : ""}">
+          <span class="chk ${isChecked ? "checked" : ""}" role="checkbox" aria-checked="${isChecked ? "true" : "false"}">
             <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6.5 4.8 9.2 10 3"/></svg>
           </span>
         </td>
         <td class="sid-cell" title="${escHtml(r.sid)}">${escHtml(r.sid)}</td>
         <td class="title-cell" title="${escHtml(r.title)}">${escHtml(r.title)}</td>
-        <td class="singer-cell" title="${escHtml(r.singer)}">${escHtml(r.singer || "—")}</td>
-        <td class="col-source"><span class="pill pill-src">${escHtml(srcText)}</span></td>
-        <td class="col-status"><span class="pill ${stCls}">${escHtml(stText)}</span></td>
+        <td class="singer-cell ${hasSinger ? "" : "is-empty"}" title="${escHtml(r.singer)}">${escHtml(hasSinger ? r.singer : "—")}</td>
+        <td class="col-source" title="${escHtml(srcText)}"><span class="src-tag">${escHtml(srcText)}</span></td>
+        <td class="col-status"><span class="status-tag ${stCls}">${escHtml(stText)}</span>${quickBtnHtml}</td>
       `;
 
-      trEl.addEventListener("click", () => {
-        state.focusedKey = r.key;
-        if (state.checkedKeys.has(r.key)) state.checkedKeys.delete(r.key);
-        else state.checkedKeys.add(r.key);
-        renderSongTable();
+      const quickBtn = trEl.querySelector(".row-studio-btn");
+      if (quickBtn) {
+        quickBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.focusedKey = r.key;
+          syncTableRowStates();
+          openStudio(r.sid);
+        });
+      }
+
+      trEl.addEventListener("click", (e) => {
+        toggleRowSelection(r.key, e.shiftKey);
       });
-      trEl.addEventListener("dblclick", () => {
+      trEl.addEventListener("dblclick", (e) => {
+        if (e.target.closest(".col-check") || e.target.closest(".row-studio-btn")) return;
         if (r.exists) openStudio(r.sid);
       });
       frag.appendChild(trEl);
     }
     tbody.innerHTML = "";
     tbody.appendChild(frag);
-
-    const allVisChecked = rows.length > 0 && rows.every((r) => state.checkedKeys.has(r.key));
-    $("hdr-check").classList.toggle("checked", allVisChecked);
-    $("sel-count-pill").innerHTML = tr("checked_count", state.checkedKeys.size);
+    syncTableRowStates();
   }
 
   function renderSummaryStatus() {
@@ -475,6 +723,8 @@
     ["btn-convert", "btn-rebuild", "btn-export", "btn-open-studio", "btn-pick-t1", "btn-pick-t2", "btn-refresh", "btn-platforms-main"].forEach((id) => {
       $(id).disabled = state.busy;
     });
+    const track = $("progress-track");
+    if (track && state.busy) track.classList.add("active");
     const stopBtn = $("btn-stop-task");
     if (stopBtn) {
       stopBtn.style.display = state.busy ? "inline-flex" : "none";
@@ -567,6 +817,21 @@
     }
   }
 
+  function setStudioDirty(dirty) {
+    state.studioDirty = !!dirty;
+    const saveBtn = $("st-btn-save");
+    if (saveBtn) saveBtn.classList.toggle("has-unsaved", state.studioDirty);
+  }
+
+  async function confirmLeaveStudioIfDirty() {
+    if (!state.studioOpen || !state.studioDirty) return true;
+    return await showConfirm(
+      tr("confirm_discard_studio_title"),
+      tr("confirm_discard_studio_msg"),
+      { okText: tr("discard_continue"), danger: true }
+    );
+  }
+
   function applyStudioSongState(st) {
     if (!st || !st.ok) return;
     state.studioIndex = st.index;
@@ -579,6 +844,7 @@
     state.studioHasLocal = !!st.has_local;
     state.studioCandidates = [];
     state.studioCandIdx = -1;
+    setStudioDirty(false);
 
     $("st-song-select").value = String(st.index);
     $("st-counter").textContent = `${st.index + 1} / ${st.total}`;
@@ -614,6 +880,7 @@
     });
 
     state.studioOpen = true;
+    if (api().set_studio_active) api().set_studio_active(true);
     $("studio-overlay").classList.add("open");
     $("studio-overlay").setAttribute("aria-hidden", "false");
     syncPreviewZoomClass();
@@ -623,9 +890,16 @@
 
   function closeStudio() {
     state.studioOpen = false;
+    setStudioDirty(false);
+    if (api() && api().set_studio_active) api().set_studio_active(false);
     $("studio-overlay").classList.remove("open");
     $("studio-overlay").setAttribute("aria-hidden", "true");
     updateTitlebarMode();
+  }
+
+  async function requestCloseStudio() {
+    if (!(await confirmLeaveStudioIfDirty())) return;
+    closeStudio();
   }
 
   function syncPreviewZoomClass() {
@@ -638,6 +912,11 @@
   async function studioLoadByIndex(idx) {
     if (!api() || !state.studioSongs.length) return;
     const target = ((idx % state.studioSongs.length) + state.studioSongs.length) % state.studioSongs.length;
+    if (target === state.studioIndex) return;
+    if (!(await confirmLeaveStudioIfDirty())) {
+      $("st-song-select").value = String(state.studioIndex);
+      return;
+    }
     setStudioStatus(state.studioSongs[target].sid + " ...", state.studioSongs[target].sid + " ...", "busy");
     const st = await api().studio_load_song(
       target,
@@ -703,9 +982,15 @@
   // ---- Platform Filter Modal ----
   let draftPlatforms = new Set();
   function openPlatformModal() {
+    rememberModalFocus();
     draftPlatforms = new Set(state.enabledPlatforms);
     renderPlatformModalGrid();
     $("modal-platforms").classList.add("open");
+    requestAnimationFrame(() => $("plat-save").focus());
+  }
+  function closePlatformModal() {
+    $("modal-platforms").classList.remove("open");
+    restoreModalFocus();
   }
 
   function renderPlatformModalGrid() {
@@ -718,18 +1003,33 @@
       const item = document.createElement("div");
       const checked = draftPlatforms.has(p.id);
       item.className = `plat-item ${checked ? "checked" : ""}`;
+      item.tabIndex = 0;
+      item.setAttribute("role", "checkbox");
+      item.setAttribute("aria-checked", checked ? "true" : "false");
       item.innerHTML = `
         <span class="chk ${checked ? "checked" : ""}">
           <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6.5 4.8 9.2 10 3"/></svg>
         </span>
-        <span>${escHtml(p.label)}</span>
+        <span>${escHtml(platformLabel(p))}</span>
       `;
-      item.addEventListener("click", () => {
+      const toggleItem = () => {
         if (draftPlatforms.has(p.id)) draftPlatforms.delete(p.id);
         else draftPlatforms.add(p.id);
-        renderPlatformModalGrid();
+        const nowChecked = draftPlatforms.has(p.id);
+        item.classList.toggle("checked", nowChecked);
+        item.setAttribute("aria-checked", nowChecked ? "true" : "false");
+        const chk = item.querySelector(".chk");
+        if (chk) chk.classList.toggle("checked", nowChecked);
+        $("plat-count-lbl").textContent = tr("plat_count", draftPlatforms.size, state.platforms.length);
+      };
+      item.addEventListener("click", toggleItem);
+      item.addEventListener("keydown", (e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          toggleItem();
+        }
       });
-      if (p.category === "搜索引擎") webGrid.appendChild(item);
+      if (isWebPlatform(p)) webGrid.appendChild(item);
       else musicGrid.appendChild(item);
     }
     $("plat-count-lbl").textContent = tr("plat_count", draftPlatforms.size, state.platforms.length);
@@ -740,15 +1040,18 @@
       const p = btn.getAttribute("data-preset");
       if (p === "all") draftPlatforms = new Set(state.platforms.map((x) => x.id));
       else if (p === "none") draftPlatforms = new Set();
-      else if (p === "music") draftPlatforms = new Set(state.platforms.filter((x) => x.category !== "搜索引擎").map((x) => x.id));
+      else if (p === "music") draftPlatforms = new Set(state.platforms.filter((x) => !isWebPlatform(x)).map((x) => x.id));
       else if (p === "kr") draftPlatforms = new Set(["itunes", "ytmusic", "vibe", "melon", "genie", "youtube", "deezer", "qq", "netease"]);
       else if (p === "cn") draftPlatforms = new Set(["itunes", "ytmusic", "qq", "netease", "kugou", "kuwo", "bing", "so360"]);
       renderPlatformModalGrid();
     });
   });
 
-  $("plat-close").addEventListener("click", () => $("modal-platforms").classList.remove("open"));
-  $("plat-cancel").addEventListener("click", () => $("modal-platforms").classList.remove("open"));
+  $("plat-close").addEventListener("click", closePlatformModal);
+  $("plat-cancel").addEventListener("click", closePlatformModal);
+  $("modal-platforms").addEventListener("click", (e) => {
+    if (e.target === $("modal-platforms")) closePlatformModal();
+  });
   $("plat-save").addEventListener("click", async () => {
     if (draftPlatforms.size === 0) {
       showToast(tr("plat_need_one"), "warn");
@@ -756,7 +1059,7 @@
     }
     state.enabledPlatforms = new Set(draftPlatforms);
     refreshPlatformButtons();
-    $("modal-platforms").classList.remove("open");
+    closePlatformModal();
     if (api()) await api().save_prefs({ enabled_platforms: Array.from(state.enabledPlatforms) });
     showToast(tr("plat_saved", state.enabledPlatforms.size, state.platforms.length), "ok");
   });
@@ -765,11 +1068,17 @@
   let galleryFilterPid = "all";
   function openGalleryModal() {
     if (!state.studioCandidates.length) return;
+    rememberModalFocus();
     galleryFilterPid = "all";
     $("gal-title").textContent = tr("gal_title", state.studioSid, state.studioCandidates.length);
     renderGalleryTabs();
     renderGalleryGrid();
     $("modal-gallery").classList.add("open");
+    requestAnimationFrame(() => $("gal-close").focus());
+  }
+  function closeGalleryModal() {
+    $("modal-gallery").classList.remove("open");
+    restoreModalFocus();
   }
 
   function renderGalleryTabs() {
@@ -794,7 +1103,7 @@
     makeTab("all", tr("gal_all", state.studioCandidates.length));
     for (const p of state.platforms) {
       if (counts[p.id]) {
-        const shortName = p.label.split(" (")[0].replace("Apple Music / ", "");
+        const shortName = platformLabel(p).split(" (")[0].replace("Apple Music / ", "");
         makeTab(p.id, `${shortName} (${counts[p.id]})`);
       }
     }
@@ -810,21 +1119,35 @@
     for (const c of filtered) {
       const card = document.createElement("div");
       card.className = `gal-card ${c.index === state.studioCandIdx ? "current" : ""}`;
-      const tag = c.tier_label ? `[${c.tier_label}] ` : "";
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      const tier = state.lang === "en" ? (c.tier_label_en || c.tier_label) : c.tier_label;
+      const src = state.lang === "en" ? (c.source_en || c.source) : c.source;
+      const tag = tier ? `[${tier}] ` : "";
       card.innerHTML = `
         <div class="gal-thumb-box">${c.thumb ? `<img src="${c.thumb}" loading="lazy" />` : ""}</div>
-        <div class="gal-meta" title="${escHtml(tag + c.source)}">#${c.index + 1} ${escHtml(tag + c.source)}</div>
+        <div class="gal-meta" title="${escHtml(tag + src)}">#${c.index + 1} ${escHtml(tag + src)}</div>
         <div class="gal-sub tabular" title="${escHtml(c.album)}">${escHtml(c.size)} · ${escHtml(c.album)}</div>
       `;
-      card.addEventListener("click", async () => {
-        $("modal-gallery").classList.remove("open");
+      const pickCard = async () => {
+        closeGalleryModal();
         await selectStudioCandidate(c.index);
+      };
+      card.addEventListener("click", pickCard);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          pickCard();
+        }
       });
       frag.appendChild(card);
     }
     grid.appendChild(frag);
   }
-  $("gal-close").addEventListener("click", () => $("modal-gallery").classList.remove("open"));
+  $("gal-close").addEventListener("click", closeGalleryModal);
+  $("modal-gallery").addEventListener("click", (e) => {
+    if (e.target === $("modal-gallery")) closeGalleryModal();
+  });
 
   async function selectStudioCandidate(idx) {
     if (!api() || !state.studioCandidates.length) return;
@@ -842,6 +1165,7 @@
       state.studioZoom = res.zoom;
       state.studioRecZoom = res.recommended_zoom;
       state.studioHasEye = true;
+      setStudioDirty(true);
       if (res.preview) $("st-preview-img").src = res.preview;
       syncSlidersFromState();
       setStudioStatus(res.status_zh, res.status_en, "ok");
@@ -849,11 +1173,70 @@
     }
   }
 
+  // ---- Full-Window Drag & Drop Overlay Controller ----
+  let dragDepth = 0;
+  function hideDropOverlay() {
+    dragDepth = 0;
+    const ov = $("drop-overlay");
+    if (ov) ov.classList.remove("active");
+  }
+  function initDropOverlay() {
+    const hasFilePayload = (e) => {
+      if (!e.dataTransfer || !e.dataTransfer.types) return false;
+      return Array.from(e.dataTransfer.types).includes("Files");
+    };
+    document.addEventListener("dragenter", (e) => {
+      if (!hasFilePayload(e)) return;
+      e.preventDefault();
+      dragDepth++;
+      updateDropOverlayCopy();
+      const ov = $("drop-overlay");
+      if (ov) ov.classList.add("active");
+    });
+    document.addEventListener("dragover", (e) => {
+      if (!hasFilePayload(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    });
+    document.addEventListener("dragleave", () => {
+      if (dragDepth <= 0) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) hideDropOverlay();
+    });
+    document.addEventListener("drop", (e) => {
+      e.preventDefault();
+      hideDropOverlay();
+    });
+  }
+
+  async function applyStudioDroppedImage(imagePath) {
+    if (!api() || !state.studioOpen || !imagePath) return;
+    const res = await api().studio_apply_local_image(
+      imagePath,
+      $("st-title").value,
+      $("st-singer").value,
+      $("st-chk-ambient").checked,
+      $("st-chk-zoom2x").checked ? 2 : 1
+    );
+    if (!res || !res.ok) return;
+    state.studioOx = 0;
+    state.studioOy = 0;
+    state.studioZoom = res.zoom;
+    state.studioRecZoom = res.recommended_zoom;
+    state.studioHasEye = true;
+    setStudioDirty(true);
+    if (res.preview) $("st-preview-img").src = res.preview;
+    syncSlidersFromState();
+    setStudioStatus(res.status_zh, res.status_en, "ok");
+    showToast(state.lang === "en" ? res.status_en : res.status_zh, "ok");
+  }
+
   // ---- Python -> JS Realtime Push Handler ----
   window.__onPyEvent = function (event, data) {
     if (event === "task_busy") {
       setMainBusy(data.busy);
     } else if (event === "task_progress") {
+      $("progress-track").classList.add("active");
       $("progress-fill").style.width = `${data.percent}%`;
       $("progress-pct").textContent = `${data.percent}%`;
       const k = data.mode === "cover" ? "prog_cover" : data.mode === "export" ? "prog_export" : "prog_convert";
@@ -864,6 +1247,7 @@
       if (data.scan) {
         state.scan = data.scan;
         state.checkedKeys.clear();
+        state.lastCheckedAnchorKey = null;
         renderDirInfo();
         renderSongTable();
       }
@@ -887,13 +1271,43 @@
           showToast(msg, "ok", 4200);
         }
       }
+      setTimeout(() => {
+        if (!state.busy) $("progress-track").classList.remove("active");
+      }, 1400);
+    } else if (event === "window_state") {
+      updateMaximizeUi(!!data.maximized);
+    } else if (event === "drop_end") {
+      hideDropOverlay();
+    } else if (event === "drop_dirs_applied") {
+      hideDropOverlay();
+      if (data.scan) {
+        state.scan = data.scan;
+        state.checkedKeys.clear();
+        state.lastCheckedAnchorKey = null;
+        renderDirInfo();
+        renderSongTable();
+        renderSummaryStatus();
+      }
+      const upd = data.updated || [];
+      if (upd.includes("t1_root") && upd.includes("t2_root")) showToast(tr("drop_applied_both"), "ok");
+      else if (upd.includes("t1_root")) showToast(tr("drop_applied_t1"), "ok");
+      else if (upd.includes("t2_root")) showToast(tr("drop_applied_t2"), "ok");
+    } else if (event === "drop_studio_image") {
+      hideDropOverlay();
+      if (data && data.path) applyStudioDroppedImage(data.path);
+    } else if (event === "drop_result") {
+      hideDropOverlay();
+      if (data && !data.ok) {
+        const msg = data.code === "busy" ? tr("err_busy") : tr(data.code);
+        showToast(msg, "warn");
+      }
     } else if (event === "studio_search_done") {
       setStudioLoading(false);
       if (!data.found) {
         state.studioCandidates = [];
         state.studioCandIdx = -1;
         refreshStudioLabels();
-        setStudioStatus(tr("st_search_empty"), tr("st_search_empty"), "muted");
+        setStudioStatus(I18N.zh.st_search_empty, I18N.en.st_search_empty, "muted");
         showToast(tr("st_search_empty"), "warn");
         return;
       }
@@ -904,6 +1318,7 @@
       state.studioZoom = data.zoom;
       state.studioRecZoom = data.recommended_zoom;
       state.studioHasEye = true;
+      setStudioDirty(true);
       if (data.preview) $("st-preview-img").src = data.preview;
       syncSlidersFromState();
       setStudioStatus(data.status_zh, data.status_en, "ok");
@@ -919,6 +1334,7 @@
       state.studioZoom = data.zoom;
       state.studioRecZoom = data.recommended_zoom;
       state.studioHasEye = true;
+      setStudioDirty(true);
       if (data.preview) $("st-preview-img").src = data.preview;
       syncSlidersFromState();
       setStudioStatus(data.status_zh, data.status_en, "ok");
@@ -926,12 +1342,88 @@
     }
   };
 
+  // ---- Frameless Edge/Corner Window Resizing ----
+  function initWindowResizing() {
+    let activeResize = null;
+    let pendingRect = null;
+    let inFlight = false;
+
+    async function flushRect() {
+      if (inFlight || !pendingRect || !api()) return;
+      inFlight = true;
+      const r = pendingRect;
+      pendingRect = null;
+      try {
+        await api().set_window_rect(r.x, r.y, r.w, r.h);
+      } finally {
+        inFlight = false;
+        if (pendingRect) flushRect();
+      }
+    }
+
+    document.querySelectorAll(".resize-handle").forEach((handle) => {
+      handle.addEventListener("mousedown", async (e) => {
+        if (e.button !== 0 || state.maximized || !api()) return;
+        e.preventDefault();
+        const rect = await api().get_window_rect();
+        if (!rect || rect.maximized) return;
+        activeResize = {
+          edge: handle.dataset.edge,
+          startX: e.screenX,
+          startY: e.screenY,
+          rect,
+        };
+      });
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!activeResize) return;
+      const dx = e.screenX - activeResize.startX;
+      const dy = e.screenY - activeResize.startY;
+      const edge = activeResize.edge;
+      const minW = 940;
+      const minH = 660;
+      let { x, y, width: w, height: h } = activeResize.rect;
+
+      if (edge.includes("e")) w = Math.max(minW, w + dx);
+      if (edge.includes("s")) h = Math.max(minH, h + dy);
+      if (edge.includes("w")) {
+        const nextW = Math.max(minW, w - dx);
+        x += w - nextW;
+        w = nextW;
+      }
+      if (edge.includes("n")) {
+        const nextH = Math.max(minH, h - dy);
+        y += h - nextH;
+        h = nextH;
+      }
+      pendingRect = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+      flushRect();
+    });
+
+    window.addEventListener("mouseup", () => {
+      activeResize = null;
+    });
+  }
+
+  async function toggleMaximizeWindow() {
+    if (!api()) return;
+    const res = await api().win_toggle_maximize();
+    if (res) updateMaximizeUi(res.maximized);
+  }
+
   // ---- Wire All UI Event Listeners ----
   function bindEvents() {
-    // Window controls
+    // Window controls & double-click titlebar maximize
     $("win-min").addEventListener("click", () => api() && api().win_minimize());
-    $("win-max").addEventListener("click", () => api() && api().win_toggle_maximize());
-    $("win-close").addEventListener("click", () => api() && api().win_close());
+    $("win-max").addEventListener("click", toggleMaximizeWindow);
+    $("win-close").addEventListener("click", async () => {
+      if (!(await confirmLeaveStudioIfDirty())) return;
+      if (api()) api().win_close();
+    });
+    document.querySelectorAll(".pywebview-drag-region").forEach((el) => {
+      el.addEventListener("dblclick", toggleMaximizeWindow);
+    });
 
     // Lang & Theme switchers
     $("lang-zh").addEventListener("click", () => applyLang("zh", true));
@@ -939,29 +1431,25 @@
     $("theme-light").addEventListener("click", () => applyTheme("light", true));
     $("theme-dark").addEventListener("click", () => applyTheme("dark", true));
 
-    // Directory pickers
-    $("btn-pick-t1").addEventListener("click", async () => {
-      const res = await api().pick_directory("t1");
+    // Directory pickers (click path box or Browse button)
+    const pickDir = async (which) => {
+      if (state.busy || !api()) return;
+      const res = await api().pick_directory(which);
       if (res && !res.cancelled && res.scan) {
         state.scan = res.scan;
         state.checkedKeys.clear();
+        state.lastCheckedAnchorKey = null;
         renderDirInfo();
         renderSongTable();
         renderSummaryStatus();
       }
-    });
-    $("btn-pick-t2").addEventListener("click", async () => {
-      const res = await api().pick_directory("t2");
-      if (res && !res.cancelled && res.scan) {
-        state.scan = res.scan;
-        state.checkedKeys.clear();
-        renderDirInfo();
-        renderSongTable();
-        renderSummaryStatus();
-      }
-    });
+    };
+    $("btn-pick-t1").addEventListener("click", () => pickDir("t1"));
+    $("input-t1").addEventListener("click", () => pickDir("t1"));
+    $("btn-pick-t2").addEventListener("click", () => pickDir("t2"));
+    $("input-t2").addEventListener("click", () => pickDir("t2"));
 
-    // Search & quick selection
+    // Search & quick selection (incremental state updates)
     $("input-search").addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
       $("btn-search-clear").classList.toggle("visible", !!state.searchQuery);
@@ -972,46 +1460,90 @@
       $("input-search").value = "";
       $("btn-search-clear").classList.remove("visible");
       renderSongTable();
+      $("input-search").focus();
     });
 
     $("btn-sel-missing").addEventListener("click", () => {
       state.checkedKeys.clear();
       visibleSongs().forEach((r) => { if (!r.exists) state.checkedKeys.add(r.key); });
-      renderSongTable();
+      syncTableRowStates();
     });
     $("btn-sel-existing").addEventListener("click", () => {
       state.checkedKeys.clear();
       visibleSongs().forEach((r) => { if (r.exists) state.checkedKeys.add(r.key); });
-      renderSongTable();
+      syncTableRowStates();
     });
     $("btn-sel-all").addEventListener("click", () => {
       visibleSongs().forEach((r) => state.checkedKeys.add(r.key));
-      renderSongTable();
+      syncTableRowStates();
     });
     $("btn-sel-none").addEventListener("click", () => {
       state.checkedKeys.clear();
-      renderSongTable();
+      syncTableRowStates();
     });
-    $("hdr-check").addEventListener("click", () => {
+    const toggleAllVisible = () => {
       const rows = visibleSongs();
       const all = rows.length > 0 && rows.every((r) => state.checkedKeys.has(r.key));
       if (all) rows.forEach((r) => state.checkedKeys.delete(r.key));
       else rows.forEach((r) => state.checkedKeys.add(r.key));
-      renderSongTable();
+      syncTableRowStates();
+    };
+    $("hdr-check").addEventListener("click", toggleAllVisible);
+    $("hdr-check").addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        toggleAllVisible();
+      }
+    });
+
+    // Song Table Keyboard Navigation (Up/Down/Space/Enter + Shift Range)
+    $("song-tbody").addEventListener("keydown", (e) => {
+      const trEl = e.target.closest("tr");
+      if (!trEl || !trEl.dataset.key) return;
+      if (e.target.closest(".row-studio-btn")) return;
+
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const nextEl = e.key === "ArrowDown" ? trEl.nextElementSibling : trEl.previousElementSibling;
+        if (!nextEl || !nextEl.dataset.key) return;
+        state.focusedKey = nextEl.dataset.key;
+        if (e.shiftKey) {
+          toggleRowSelection(nextEl.dataset.key, false);
+        } else {
+          syncTableRowStates();
+        }
+        nextEl.focus();
+        nextEl.scrollIntoView({ block: "nearest" });
+      } else if (e.key === " ") {
+        e.preventDefault();
+        toggleRowSelection(trEl.dataset.key, e.shiftKey);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (trEl.dataset.exists === "1" && trEl.dataset.sid) {
+          openStudio(trEl.dataset.sid);
+        } else {
+          toggleRowSelection(trEl.dataset.key, false);
+        }
+      }
     });
 
     $("btn-refresh").addEventListener("click", async () => {
       state.scan = await api().refresh_songs();
       state.checkedKeys.clear();
+      state.lastCheckedAnchorKey = null;
       renderDirInfo();
       renderSongTable();
       renderSummaryStatus();
     });
 
-    // Toggles
-    $("chk-show-log").addEventListener("change", (e) => {
-      $("tog-log-wrap").classList.toggle("on", e.target.checked);
-      $("log-drawer").classList.toggle("open", e.target.checked);
+    // Toggles & Log Drawer Toggle Button
+    $("btn-toggle-log").addEventListener("click", () => {
+      const drawer = $("log-drawer");
+      const open = !drawer.classList.contains("open");
+      drawer.classList.toggle("open", open);
+      const btn = $("btn-toggle-log");
+      btn.classList.toggle("active", open);
+      btn.setAttribute("aria-pressed", open ? "true" : "false");
     });
     $("chk-online-hd").addEventListener("change", (e) => {
       $("tog-online-wrap").classList.toggle("on", e.target.checked);
@@ -1094,8 +1626,8 @@
       openStudio(initSid);
     });
 
-    // Studio Navigation
-    $("btn-studio-back").addEventListener("click", closeStudio);
+    // Studio Navigation (Guarded against unsaved edits)
+    $("btn-studio-back").addEventListener("click", requestCloseStudio);
     $("st-prev").addEventListener("click", () => studioLoadByIndex(state.studioIndex - 1));
     $("st-next").addEventListener("click", () => studioLoadByIndex(state.studioIndex + 1));
     $("st-song-select").addEventListener("change", (e) => studioLoadByIndex(parseInt(e.target.value, 10)));
@@ -1103,6 +1635,7 @@
     // Studio Toggles
     $("st-chk-ambient").addEventListener("change", (e) => {
       $("st-tog-ambient").classList.toggle("on", e.target.checked);
+      setStudioDirty(true);
       requestStudioRender(false);
     });
     $("st-chk-zoom2x").addEventListener("change", (e) => {
@@ -1114,6 +1647,7 @@
     // Studio Text inputs (debounced live render)
     let txtTimer = null;
     const onTextInput = () => {
+      setStudioDirty(true);
       clearTimeout(txtTimer);
       txtTimer = setTimeout(() => requestStudioRender(false), 140);
     };
@@ -1123,26 +1657,29 @@
     // Studio Sliders + Double-click Reset
     $("st-sl-ox").addEventListener("input", (e) => {
       state.studioOx = parseFloat(e.target.value);
+      setStudioDirty(true);
       syncSlidersFromState();
       showHud();
       requestStudioRender(true);
     });
     $("st-sl-oy").addEventListener("input", (e) => {
       state.studioOy = parseFloat(e.target.value);
+      setStudioDirty(true);
       syncSlidersFromState();
       showHud();
       requestStudioRender(true);
     });
     $("st-sl-zoom").addEventListener("input", (e) => {
       state.studioZoom = parseFloat(e.target.value);
+      setStudioDirty(true);
       syncSlidersFromState();
       showHud();
       requestStudioRender(true);
     });
 
-    const resetOx = () => { state.studioOx = 0; syncSlidersFromState(); requestStudioRender(false); };
-    const resetOy = () => { state.studioOy = 0; syncSlidersFromState(); requestStudioRender(false); };
-    const resetZoom = () => { state.studioZoom = state.studioRecZoom; syncSlidersFromState(); requestStudioRender(false); };
+    const resetOx = () => { if (state.studioOx !== 0) { state.studioOx = 0; setStudioDirty(true); syncSlidersFromState(); requestStudioRender(false); } };
+    const resetOy = () => { if (state.studioOy !== 0) { state.studioOy = 0; setStudioDirty(true); syncSlidersFromState(); requestStudioRender(false); } };
+    const resetZoom = () => { if (state.studioZoom !== state.studioRecZoom) { state.studioZoom = state.studioRecZoom; setStudioDirty(true); syncSlidersFromState(); requestStudioRender(false); } };
     $("st-sl-ox").addEventListener("dblclick", resetOx);
     $("st-val-ox").addEventListener("dblclick", resetOx);
     $("st-sl-oy").addEventListener("dblclick", resetOy);
@@ -1164,11 +1701,16 @@
     });
     window.addEventListener("mousemove", (e) => {
       if (!dragCtx) return;
-      state.studioOx = Math.max(-260, Math.min(260, Math.round(dragCtx.ox + (e.clientX - dragCtx.sx) / dragCtx.factor)));
-      state.studioOy = Math.max(-180, Math.min(180, Math.round(dragCtx.oy + (e.clientY - dragCtx.sy) / dragCtx.factor)));
-      syncSlidersFromState();
-      showHud();
-      requestStudioRender(true);
+      const nextOx = Math.max(-260, Math.min(260, Math.round(dragCtx.ox + (e.clientX - dragCtx.sx) / dragCtx.factor)));
+      const nextOy = Math.max(-180, Math.min(180, Math.round(dragCtx.oy + (e.clientY - dragCtx.sy) / dragCtx.factor)));
+      if (nextOx !== state.studioOx || nextOy !== state.studioOy) {
+        state.studioOx = nextOx;
+        state.studioOy = nextOy;
+        setStudioDirty(true);
+        syncSlidersFromState();
+        showHud();
+        requestStudioRender(true);
+      }
     });
     window.addEventListener("mouseup", () => {
       if (!dragCtx) return;
@@ -1180,10 +1722,14 @@
       if (!state.studioHasEye) return;
       e.preventDefault();
       const delta = e.deltaY < 0 ? 0.05 : -0.05;
-      state.studioZoom = Math.max(0.25, Math.min(4.0, Math.round((state.studioZoom + delta) * 100) / 100));
-      syncSlidersFromState();
-      showHud();
-      requestStudioRender(true);
+      const nextZoom = Math.max(0.25, Math.min(4.0, Math.round((state.studioZoom + delta) * 100) / 100));
+      if (nextZoom !== state.studioZoom) {
+        state.studioZoom = nextZoom;
+        setStudioDirty(true);
+        syncSlidersFromState();
+        showHud();
+        requestStudioRender(true);
+      }
     }, { passive: false });
 
     // Studio Tools
@@ -1199,7 +1745,7 @@
         return;
       }
       setStudioLoading(true, tr("st_searching", res.platform_count));
-      setStudioStatus(tr("st_searching", res.platform_count), tr("st_searching", res.platform_count), "busy");
+      setStudioStatus(I18N.zh.st_searching(res.platform_count), I18N.en.st_searching(res.platform_count), "busy");
     });
 
     $("st-btn-next-cand").addEventListener("click", () => {
@@ -1218,7 +1764,8 @@
         showToast(tr("st_no_local"), "warn");
         return;
       }
-      setStudioLoading(true, tr("st_upscaling", res.engine || state.upscaleEngine));
+      const eng = state.lang === "en" ? (res.engine_en || state.upscaleEngineEn) : (res.engine_zh || res.engine || state.upscaleEngineZh);
+      setStudioLoading(true, tr("st_upscaling", eng));
     });
 
     $("st-btn-restore").addEventListener("click", async () => {
@@ -1234,6 +1781,7 @@
       state.studioZoom = res.zoom;
       state.studioRecZoom = res.recommended_zoom;
       state.studioHasEye = true;
+      setStudioDirty(true);
       if (res.preview) $("st-preview-img").src = res.preview;
       syncSlidersFromState();
       setStudioStatus(res.status_zh, res.status_en, "ok");
@@ -1252,6 +1800,7 @@
       state.studioZoom = res.zoom;
       state.studioRecZoom = res.recommended_zoom;
       state.studioHasEye = true;
+      setStudioDirty(true);
       if (res.preview) $("st-preview-img").src = res.preview;
       syncSlidersFromState();
       setStudioStatus(res.status_zh, res.status_en, "ok");
@@ -1282,6 +1831,7 @@
       state.studioZoom = res.zoom;
       state.studioRecZoom = res.recommended_zoom;
       state.studioHasEye = true;
+      setStudioDirty(true);
       if (res.preview) $("st-preview-img").src = res.preview;
       syncSlidersFromState();
       setStudioStatus(res.status_zh, res.status_en, "ok");
@@ -1290,14 +1840,18 @@
     $("st-btn-paste").addEventListener("click", doPaste);
 
     $("st-btn-reset").addEventListener("click", () => {
-      state.studioOx = 0;
-      state.studioOy = 0;
-      state.studioZoom = state.studioRecZoom;
-      syncSlidersFromState();
-      requestStudioRender(false);
+      if (state.studioOx !== 0 || state.studioOy !== 0 || state.studioZoom !== state.studioRecZoom) {
+        state.studioOx = 0;
+        state.studioOy = 0;
+        state.studioZoom = state.studioRecZoom;
+        setStudioDirty(true);
+        syncSlidersFromState();
+        requestStudioRender(false);
+      }
     });
 
-    $("st-btn-save").addEventListener("click", async () => {
+    const doSaveStudio = async () => {
+      if ($("st-btn-save").disabled) return;
       setStudioLoading(true, tr("st_saving"));
       const res = await api().studio_save_pak(
         $("st-title").value,
@@ -1312,30 +1866,50 @@
         showToast(res?.error || "Save failed", "err");
         return;
       }
+      setStudioDirty(false);
       setStudioStatus(res.status_zh, res.status_en, "ok");
       showToast(state.lang === "en" ? res.status_en : res.status_zh, "ok");
-    });
+    };
+    $("st-btn-save").addEventListener("click", doSaveStudio);
 
     // Global Keyboard Shortcuts
     window.addEventListener("keydown", (e) => {
       const tag = (e.target && e.target.tagName) || "";
       const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      const modalOpen =
+        $("modal-gallery").classList.contains("open") ||
+        $("modal-platforms").classList.contains("open") ||
+        $("modal-confirm").classList.contains("open");
 
       if (e.key === "Escape") {
         if ($("modal-gallery").classList.contains("open")) {
-          $("modal-gallery").classList.remove("open");
+          closeGalleryModal();
         } else if ($("modal-platforms").classList.contains("open")) {
-          $("modal-platforms").classList.remove("open");
+          closePlatformModal();
         } else if ($("modal-confirm").classList.contains("open")) {
-          $("cfm-cancel").click();
+          closeConfirm(false);
         } else if (state.studioOpen) {
-          closeStudio();
+          requestCloseStudio();
         }
         return;
       }
 
-      if (!state.studioOpen) return;
-      if (e.key === "PageUp") {
+      if (modalOpen) return;
+
+      if (!state.studioOpen) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+          e.preventDefault();
+          const searchEl = $("input-search");
+          searchEl.focus();
+          searchEl.select();
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        doSaveStudio();
+      } else if (e.key === "PageUp") {
         e.preventDefault();
         studioLoadByIndex(state.studioIndex - 1);
       } else if (e.key === "PageDown") {
@@ -1351,16 +1925,21 @@
   // ---- Boot ----
   async function boot() {
     bindEvents();
+    initWindowResizing();
+    initDropOverlay();
     const init = await api().get_initial_state();
     const cfg = init.config || {};
     state.platforms = init.platforms || [];
     state.enabledPlatforms = new Set(cfg.enabled_platforms || state.platforms.map((p) => p.id));
     state.upscaleEngine = init.upscale_engine || "4x";
+    state.upscaleEngineZh = init.upscale_engine_zh || state.upscaleEngine;
+    state.upscaleEngineEn = init.upscale_engine_en || state.upscaleEngine;
     state.scan = init.scan || state.scan;
 
     setToggleVisual("tog-online-wrap", "chk-online-hd", cfg.use_online_hd !== false);
     setToggleVisual("tog-upscale-wrap", "chk-upscale-4x", cfg.use_upscale_4x !== false);
     applyTheme(cfg.theme || "light", false);
+    updateMaximizeUi(!!init.maximized);
     applyLang(cfg.lang || "zh", false);
     setMainBusy(init.busy);
 
