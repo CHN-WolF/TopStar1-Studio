@@ -1098,11 +1098,11 @@ button:focus-visible,
   border-color: var(--accent-border);
 }
 .song-table tbody tr.has-studio:hover .status-tag,
-.song-table tbody tr.has-studio:focus-within .status-tag {
+.song-table tbody tr.has-studio:has(.row-studio-btn:focus-visible) .status-tag {
   opacity: 0;
 }
 .song-table tbody tr.has-studio:hover .row-studio-btn,
-.song-table tbody tr.has-studio:focus-within .row-studio-btn {
+.song-table tbody tr.has-studio .row-studio-btn:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }
