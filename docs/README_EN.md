@@ -11,14 +11,6 @@
 
 Double-click [`TopStar1 Studio.bat`](../TopStar1%20Studio.bat) to launch the desktop app silently via `pythonw.exe`, or drag archives / song folders onto the launcher for one-step conversion or direct Cover Studio editing.
 
-## Documentation
-
-| Guide | Audience | Overview |
-| :--- | :--- | :--- |
-| [README_EN.md](README_EN.md) (this file) | All Users | Project overview, key features, requirements, 3-step quick start, layout, and CLI |
-| [USER_GUIDE.md](USER_GUIDE.md) | Desktop Users | First launch setup, full UI walkthrough, Cover Studio & presets, drag-and-drop, and troubleshooting |
-| [中文文档](README.md) | 中文用户 | 中文项目首页与完整使用教程 |
-
 ---
 
 ## Key Features

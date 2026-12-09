@@ -11,14 +11,6 @@
 
 双击根目录的 [`TopStar1 Studio.bat`](../TopStar1%20Studio.bat) 即可通过 `pythonw.exe` 静默启动桌面界面，也支持直接将曲包或目录拖放到 `.bat` 上一步转换或直达封面工作台。
 
-## 文档导航
-
-| 文档 | 面向读者 | 内容概要 |
-| :--- | :--- | :--- |
-| [README.md](README.md)（本文） | 所有用户 | 项目概览、核心特性、环境要求、3 步快速开始、目录结构与命令速查 |
-| [使用教程.md](使用教程.md) | 桌面端用户 | 首次初始化、主界面控件、封面工作台与预设、拖放模式、放入游戏及全部排错 |
-| [English Documentation](README_EN.md) | International Users | English portal README and complete User Guide |
-
 ---
 
 ## 核心特性
