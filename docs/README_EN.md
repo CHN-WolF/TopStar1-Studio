@@ -7,20 +7,38 @@
 ![UI](https://img.shields.io/badge/UI-PyWebView%20(WebView2)-1E88E5?style=flat-square)
 ![Game](https://img.shields.io/badge/Game-TopStar1%20%E2%86%92%20TopStar2-9C27B0?style=flat-square)
 
-**TopStar1 Studio** is a Windows desktop converter and HD cover workbench that unpacks official `TopStar1` packs (`Pack`) and custom songs (`Addsong`) into ready-to-play `TopStar2` `Music` song folders (`.pak` + `.avi`).
+A Windows desktop song converter and HD cover workbench that converts `TopStar1` official packs (`Pack`) and custom songs (`Addsong`) into ready-to-play `TopStar2` `Music` archives (`.pak` + `.avi`). Double-click <a href="../TopStar1%20Studio.bat"><code>TopStar1 Studio.bat</code></a> in the repository root to launch the UI silently, or drop song archives / libraries onto the launcher for one-step conversion or direct Cover Studio editing.
 
-Double-click [`TopStar1 Studio.bat`](../TopStar1%20Studio.bat) to launch the desktop app silently via `pythonw.exe`, or drag archives / song folders onto the launcher for one-step conversion or direct Cover Studio editing.
+---
+
+## Problems Solved
+
+| Audience/Scenario | Common Pain Point | How This Tool Solves It |
+| :--- | :--- | :--- |
+| **Library Migration** | `TopStar1` official `Pack` and custom `Addsong` archives cannot be loaded directly by `TopStar2`, and manual repacking is slow and error-prone | **1-Click Batch Conversion**: Auto-detects `Pack` and `Addsong`, unpacks tracks, and packages ready-to-play `.pak` + `.avi` folders directly into `TopStar2\Music` |
+| **Low-Res Covers** | Original TopStar 1 eyecatch art has low resolution and looks blurry or poorly cropped in TopStar 2's song list | **15-Platform HD Search + 4× Supersampling**: Queries 13 authoritative music platforms and 2 web image engines with visual deduplication, 4× upscaling, and `2160×464 → 540×116` translucent glass cover rendering |
+| **Per-Song Cover Framing** | Previewing covers before conversion or adjusting group-shot framing usually requires slow repack-and-relaunch loops | **Live Cover Studio & Preset Persistence**: Pan, zoom, fill blurred edges, or paste clipboard art with live preview; unconverted songs save presets that apply automatically during batch conversion |
+| **High-Refresh Windows 10** | Native Windows folder dialogs suffer from drag lag on high-refresh-rate displays with 1000Hz mice | **Zero-Lag Built-in Directory Picker**: Uses an in-app folder picker with Quick Access and live `TopStar1` / `TopStar2` detection badges while preserving a `System Dialog...` fallback |
+| **Safe Large Batches** | Converting dozens of tracks risks accidental overwrites or corrupted `.pak` files if aborted mid-write | **Overwrite Guard & Clean Stop**: Starts unchecked with overwrite prompts; clicking **Stop** finishes writing the active track cleanly before halting and refreshing status |
 
 ---
 
 ## Key Features
 
-- **Modern Silent Dual-Theme Desktop UI**: Powered by PyWebView (Edge WebView2) with no lingering `cmd.exe` console; instant live **`中文 / EN`** and **Light / Dark** switching with an in-app collapsible log drawer.
-- **Zero-Lag Built-in Directory Picker**: In-app Style C folder picker modal (Quick Access, drives, breadcrumbs, live TopStar1/TopStar2 detection) that bypasses Windows 10 high-refresh / 1000Hz mouse Explorer dialog drag lag while keeping a `System Dialog...` fallback.
-- **Custom Column Sorting & 1:1 Studio Sync**: Defaults to Song ID ascending, supports clicking any of the 5 columns to sort (persisted), and mirrors the exact active order into Cover Studio.
-- **Unconverted Cover Preview & Presets**: Preview and fine-tune both unconverted TopStar 1 songs and existing TopStar 2 songs; unconverted presets are applied automatically during conversion.
-- **15-Platform HD Artwork Search & 4× Supersampling**: Concurrently queries 13 music platforms + 2 web engines with visual deduplication, 4× AI upscaling, and `2160×464 → 540×116` translucent glass cover compositing.
-- **Safe Batch Jobs & Live Cancel**: Batch convert, rebuild covers only, or export standalone TopStar 1 folders; click **Stop** anytime to halt cleanly after the active track completes.
+### Song Conversion & Batch Jobs: TopStar 1 to TopStar 2
+- **Official & Custom Song Support**: Scans both `TopStar1` official `Pack` archives and custom `Addsong` `.pak` files, converting checked items directly into `TopStar2\Music` with overwrite confirmation.
+- **Cover-Only Rebuild & TopStar 1 Export**: Supports **Rebuild Selected Covers** (updates only `preview_*.pak` without repacking charts or videos) and **Export TopStar 1 Songs** (extracts official `Pack` tracks as standalone folders with `info.csv`).
+- **Safe Batch Cancellation**: Click **Stop** at any point during a batch run to halt cleanly right after the current song finishes writing—never leaving half-written `.pak` archives.
+
+### HD Cover Studio: 15-Platform Search, 4× Upscale & Presets
+- **15-Platform Concurrent Search & Deduplication**: Searches 13 authoritative music platforms plus 2 web image engines concurrently, ranks by relevance, deduplicates visually to keep the highest resolution, and supports per-platform presets, candidate gallery filtering, and `Ctrl+V` clipboard pasting.
+- **WYSIWYG Darkroom & 4× Supersampling**: Drag to pan, scroll to zoom, fine-tune sliders, toggle **Edge Blur Fill** and **2x Preview**, run 4× upscaling (built-in progressive 4× engine or GPU `realesrgan-ncnn-vulkan.exe` when detected), or drop local images directly onto the stage.
+- **Unconverted Preview & Preset Persistence**: Works on both unconverted TopStar 1 tracks and existing TopStar 2 tracks; unconverted edits save as presets applied automatically during conversion, with navigation synced 1:1 to the main list sort order.
+
+### Desktop UI & Shortcuts: Silent Launch, Custom Sorting & Drag-and-Drop
+- **Silent Dual-Theme Desktop UI**: Powered by PyWebView (Edge WebView2) and launched via `pythonw.exe` with no lingering console window; routes output to a collapsible Activity Log drawer with live `中文 / EN` and Light/Dark theme persistence.
+- **Zero-Lag Picker & 5-Column Sorting**: Built-in folder picker highlights `TopStar1` / `TopStar2` directories automatically (and accepts folders dropped directly onto the main window); defaults to Song ID ascending with persistent sorting across all 5 columns and quick-select pills.
+- **Drag-and-Drop Workflows**: Drop a `.pak`, `Pack`, or `Addsong` folder onto the root launcher for one-step conversion, or drop `TopStar2\Music` (or a single song folder) to jump straight into Cover Studio.
 
 ---
 
@@ -38,11 +56,11 @@ Double-click [`TopStar1 Studio.bat`](../TopStar1%20Studio.bat) to launch the des
 
 ## Quick Start
 
-1. Keep the entire `TopStar1 Studio` folder intact (`donor/`, `程序/`, `脚本/`) and double-click **`TopStar1 Studio.bat`**.
-2. Select your **TopStar 1 Dir** and **TopStar 2 Dir**, check the songs you want, and click **`Convert to TopStar 2 Music`**.
-3. Fully restart TopStar 2 to load the newly converted songs and covers.
+1. Keep the entire `TopStar1 Studio` folder intact (`donor/`, `程序/`, `脚本/`) and double-click <a href="../TopStar1%20Studio.bat"><code>TopStar1 Studio.bat</code></a> in the root directory.
+2. Select your **TopStar 1 Dir** and **TopStar 2 Dir** (or drag folders onto the window), check the songs you want, and click **Convert to TopStar 2 Music**.
+3. Fully exit and restart TopStar 2 to load the newly converted songs and HD covers.
 
-> For detailed UI controls, Cover Studio darkroom & presets, drag-and-drop workflows, and troubleshooting, read **[USER_GUIDE.md](USER_GUIDE.md)**.
+> For detailed interface workflows, 15-platform Cover Studio framing & presets, drag-and-drop modes, and troubleshooting, see the **[User Guide](USER_GUIDE.md)**.
 
 ---
 
@@ -54,8 +72,8 @@ TopStar1 Studio/
 ├─ .gitattributes                    # Enforces verbatim CRLF bytes for *.bat / *.cmd
 ├─ .gitignore                        # Ignores caches, extracted scratch folders, and local configs
 ├─ docs/                             # Bilingual documentation (zero .md files in repo root)
-│  ├─ README.md                      # Chinese portal README
-│  ├─ README_EN.md                   # English portal README
+│  ├─ README.md                      # Chinese overview (auto-rendered on GitHub home)
+│  ├─ README_EN.md                   # English README
 │  ├─ 使用教程.md                     # Chinese User Guide & Troubleshooting
 │  └─ USER_GUIDE.md                  # English User Guide & Troubleshooting
 ├─ donor/                            # TopStar2 donor templates (1234.pak / preview_1234.pak / cover_template.png)
