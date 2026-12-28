@@ -7,37 +7,31 @@
 ![UI](https://img.shields.io/badge/UI-PyWebView%20(WebView2)-1E88E5?style=flat-square)
 ![Game](https://img.shields.io/badge/Game-TopStar1%20%E2%86%92%20TopStar2-9C27B0?style=flat-square)
 
-A Windows desktop song converter and HD cover workbench that converts `TopStar1` official packs (`Pack`) and custom songs (`Addsong`) into ready-to-play `TopStar2` `Music` archives (`.pak` + `.avi`). Double-click <a href="../TopStar1%20Studio.bat"><code>TopStar1 Studio.bat</code></a> in the repository root to launch the UI silently, or drop song archives / libraries onto the launcher for one-step conversion or direct Cover Studio editing.
+A Windows desktop song converter and HD cover workbench that converts `TopStar1` official packs (`Pack`) and custom songs (`Addsong`) into ready-to-play `TopStar2` `Music` archives (`.pak` + `.avi`), built to solve common pain points:
 
----
+- **Library migration & batch pain points**: `TopStar1` official `Pack` and custom `Addsong` archives cannot be loaded directly by `TopStar2`, and manual repacking is slow and error-prone; converting dozens of tracks risks accidental overwrites or corrupted `.pak` files if aborted mid-write.
+- **Low-res covers & framing pain points**: Original TopStar 1 eyecatch art has low resolution and looks blurry or poorly cropped in TopStar 2's song list, while tuning framing without live preview requires slow repack-and-relaunch loops.
+- **High-refresh desktop pain points**: Native Windows folder dialogs suffer from drag lag on high-refresh-rate Windows 10 displays with 1000Hz mice.
 
-## Problems Solved
-
-| Audience/Scenario | Common Pain Point | How This Tool Solves It |
-| :--- | :--- | :--- |
-| **Library Migration** | `TopStar1` official `Pack` and custom `Addsong` archives cannot be loaded directly by `TopStar2`, and manual repacking is slow and error-prone | **1-Click Batch Conversion**: Auto-detects `Pack` and `Addsong`, unpacks tracks, and packages ready-to-play `.pak` + `.avi` folders directly into `TopStar2\Music` |
-| **Low-Res Covers** | Original TopStar 1 eyecatch art has low resolution and looks blurry or poorly cropped in TopStar 2's song list | **15-Platform HD Search + 4× Supersampling**: Queries 13 authoritative music platforms and 2 web image engines with visual deduplication, 4× upscaling, and `2160×464 → 540×116` translucent glass cover rendering |
-| **Per-Song Cover Framing** | Previewing covers before conversion or adjusting group-shot framing usually requires slow repack-and-relaunch loops | **Live Cover Studio & Preset Persistence**: Pan, zoom, fill blurred edges, or paste clipboard art with live preview; unconverted songs save presets that apply automatically during batch conversion |
-| **High-Refresh Windows 10** | Native Windows folder dialogs suffer from drag lag on high-refresh-rate displays with 1000Hz mice | **Zero-Lag Built-in Directory Picker**: Uses an in-app folder picker with Quick Access and live `TopStar1` / `TopStar2` detection badges while preserving a `System Dialog...` fallback |
-| **Safe Large Batches** | Converting dozens of tracks risks accidental overwrites or corrupted `.pak` files if aborted mid-write | **Overwrite Guard & Clean Stop**: Starts unchecked with overwrite prompts; clicking **Stop** finishes writing the active track cleanly before halting and refreshing status |
+Double-click <a href="../TopStar1%20Studio.bat"><code>TopStar1 Studio.bat</code></a> in the repository root to launch the UI silently, or drop song archives / libraries onto the launcher for one-step conversion or direct Cover Studio editing.
 
 ---
 
 ## Key Features
 
 ### Song Conversion & Batch Jobs: TopStar 1 to TopStar 2
-- **Official & Custom Song Support**: Scans both `TopStar1` official `Pack` archives and custom `Addsong` `.pak` files, converting checked items directly into `TopStar2\Music` with overwrite confirmation.
+- **Official & Custom Song Support**: Auto-detects and scans both `TopStar1` official `Pack` archives and custom `Addsong` `.pak` files, starting unchecked with overwrite prompts before batch-packaging ready-to-play `.pak` + `.avi` folders directly into `TopStar2\Music`.
 - **Cover-Only Rebuild & TopStar 1 Export**: Supports **Rebuild Selected Covers** (updates only `preview_*.pak` without repacking charts or videos) and **Export TopStar 1 Songs** (extracts official `Pack` tracks as standalone folders with `info.csv`).
-- **Safe Batch Cancellation**: Click **Stop** at any point during a batch run to halt cleanly right after the current song finishes writing—never leaving half-written `.pak` archives.
+- **Safe Batch Cancellation**: Click **Stop** at any point during a batch run to halt cleanly right after the current song finishes writing and refresh status—never leaving half-written `.pak` archives.
 
 ### HD Cover Studio: 15-Platform Search, 4× Upscale & Presets
 - **15-Platform Concurrent Search & Deduplication**: Searches 13 authoritative music platforms plus 2 web image engines concurrently, ranks by relevance, deduplicates visually to keep the highest resolution, and supports per-platform presets, candidate gallery filtering, and `Ctrl+V` clipboard pasting.
-- **WYSIWYG Darkroom & 4× Supersampling**: Drag to pan, scroll to zoom, fine-tune sliders, toggle **Edge Blur Fill** and **2x Preview**, run 4× upscaling (built-in progressive 4× engine or GPU `realesrgan-ncnn-vulkan.exe` when detected), or drop local images directly onto the stage.
+- **WYSIWYG Darkroom & 4× Supersampling**: Drag to pan, scroll to zoom, fine-tune sliders, toggle **Edge Blur Fill** and **2x Preview**, run 4× upscaling (built-in progressive 4× engine or GPU `realesrgan-ncnn-vulkan.exe` when detected), render `2160×464 → 540×116` translucent glass covers, or drop local images directly onto the stage.
 - **Unconverted Preview & Preset Persistence**: Works on both unconverted TopStar 1 tracks and existing TopStar 2 tracks; unconverted edits save as presets applied automatically during conversion, with navigation synced 1:1 to the main list sort order.
 
 ### Desktop UI & Shortcuts: Silent Launch, Custom Sorting & Drag-and-Drop
 - **Silent Dual-Theme Desktop UI**: Powered by PyWebView (Edge WebView2) and launched via `pythonw.exe` with no lingering console window; routes output to a collapsible Activity Log drawer with live `中文 / EN` and Light/Dark theme persistence.
-- **Zero-Lag Picker & 5-Column Sorting**: Built-in folder picker highlights `TopStar1` / `TopStar2` directories automatically (and accepts folders dropped directly onto the main window); defaults to Song ID ascending with persistent sorting across all 5 columns and quick-select pills.
+- **Zero-Lag Picker & 5-Column Sorting**: Built-in folder picker bypasses Windows 10 high-refresh / 1000Hz mouse native dialog drag lag with live `TopStar1` / `TopStar2` detection badges (retaining `System Dialog...` fallback and direct main-window folder drop); defaults to Song ID ascending with persistent sorting across all 5 columns and quick-select pills.
 - **Drag-and-Drop Workflows**: Drop a `.pak`, `Pack`, or `Addsong` folder onto the root launcher for one-step conversion, or drop `TopStar2\Music` (or a single song folder) to jump straight into Cover Studio.
 
 ---
